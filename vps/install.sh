@@ -156,6 +156,8 @@ prepare_legacy_sstp() {
   printf '#!/bin/sh\nset -e\ngetent group sstpc >/dev/null || addgroup --system sstpc\ngetent passwd sstpc >/dev/null || adduser --system --ingroup sstpc --home /run/sstpc --no-create-home --shell /usr/sbin/nologin sstpc\nldconfig\n' > "$sstp_root/DEBIAN/postinst"
   printf '#!/bin/sh\nset -e\nldconfig\n' > "$sstp_root/DEBIAN/postrm"
   chmod 755 "$sstp_root/DEBIAN/postinst" "$sstp_root/DEBIAN/postrm"
+  find "$sstp_root" -type d -exec chmod 755 {} +
+  chmod 644 "$sstp_root/DEBIAN/control" "$sstp_root/etc/ld.so.conf.d/xnvgatebox-sstp.conf" "$sstp_root/usr/share/doc/xnvgatebox-sstp-client/"*
   dpkg-deb --build "$sstp_root" "$task_tmp/xnvgatebox-sstp-client.deb"
   apt-get install -y "$task_tmp/xnvgatebox-sstp-client.deb"
 }

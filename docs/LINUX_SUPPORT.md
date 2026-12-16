@@ -6,6 +6,7 @@
 
 | 系统 | 软件来源 | 当前状态 |
 | --- | --- | --- |
+| Debian 10 / 11 | 官方签名归档、本机 SSTP DEB；10 按需使用项目专用 CPython | 新增兼容验证中；发布前须通过生命周期及旧内核验证 |
 | Debian 12 / 13 | 发行版 APT 仓库 | 自动新装、更新、卸载通过；Debian 12 有此前 VPS 记录 |
 | Ubuntu 22.04 / 24.04 | 发行版 APT 仓库（含 Universe） | 自动新装、更新、卸载通过 |
 | CentOS Stream 9 / 10 | 系统仓库、EPEL、固定上游 SSTP 源码 | 自动新装、更新、卸载通过；独立 VPS 待验收 |
@@ -29,3 +30,13 @@ RPM 创建上游所需的 `sstpc` 系统用户与组供连接后降权，已有�
 矩阵使用各发行版原始容器，安装真实依赖、启动 systemd、执行完整包新装与同版本更新，检查随机管理身份、真实订阅 HTTPS 链路、隔离网络规则和完整卸载；CentOS 额外验证本机 RPM 及 PPP 插件加载。
 
 特权容器共享 GitHub runner 内核，不替代真实 VPS 的 SELinux enforcing、firewalld、TUN/PPP 模块、服务商网络与 VPN Gate 正向连接验收。当前没有 CentOS VPS，未将这些项目计为通过。
+
+## Debian 10 / 11
+
+旧版本的标准 Debian 条目会在保留原文件后切换到官方归档，避免镜像索引存在而安装包已迁走。只为相应归档条目设置 `check-valid-until=no`；包签名仍必须有效，不设置 `trusted=yes`，不覆盖第三方源。原文件旁的 `.xnvgatebox-before-archive` 是首次备份，卸载不还原已经失效的软件源。
+
+Debian 10 系统 Python 低于 3.9 时，安装固定校验的 CPython 3.12.16 到 `/usr/local/lib/xnvgatebox-python/`，单线程编译以控制资源占用，不替换系统解释器。控制台、来源构建、画像、安装更新和命令行统一选择该解释器；项目卸载删除已确认归属的专用运行时。它作为独立基础依赖保留于程序回滚之外，不必每次更新重编译。
+
+两版均从固定 1.0.21 源码构建本机 `xnvgatebox-sstp-client` DEB，按系统 PPP ABI 生成插件。Debian 10 缺失的 `mppe.h` 只在构建目录从校验过的同版本 PPP 源码补齐，不写入系统头文件；保留源头许可。DEB 与共享依赖一样在项目卸载后保留，由 APT 管理。
+
+受管 OpenVPN/SSTP 使用 PID namespace 与父进程退出联动，并保持创建线程存活直到子进程退出，避免 Go 线程结束导致误停。新内核继续用 pidfd 核对旧残留；旧内核只清理已无进程的本实例资源，归属不明的残留仍拒绝处理。需要 TUN、network/PID/mount namespace。说明和验收见 [旧 Debian](DEBIAN_LEGACY.md)。
