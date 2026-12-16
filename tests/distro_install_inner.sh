@@ -40,6 +40,9 @@ systemctl is-enabled --quiet xnvgatebox-pool.timer
 "$xnv_python" /src/tests/distro_verify.py save
 ip netns add xnv-ci
 ip netns exec xnv-ci ip link set lo up
+ip netns exec xnv-ci ip tuntap add dev xnv-ci-tun mode tun
+ip netns exec xnv-ci ip link show xnv-ci-tun >/dev/null
+ip netns exec xnv-ci ip tuntap del dev xnv-ci-tun mode tun
 ip netns exec xnv-ci iptables -A OUTPUT -j REJECT
 ip netns exec xnv-ci iptables -C OUTPUT -j REJECT
 ip netns delete xnv-ci

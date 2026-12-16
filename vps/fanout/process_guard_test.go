@@ -41,18 +41,29 @@ func TestLegacyVPNGuardChild(t *testing.T) {
 	defer func(){ _=cmd.Process.Kill(); <-done }()
 	deadline:=time.Now().Add(5*time.Second)
 	for time.Now().Before(deadline) {
-		pids,err:=os.ReadFile(filepath.Join("/proc",strconv.Itoa(cmd.Process.Pid),"task",strconv.Itoa(cmd.Process.Pid),"children"))
-		if err==nil && len(strings.Fields(string(pids)))>0 {
-			child,_:=strconv.Atoi(strings.Fields(string(pids))[0])
-			grandchildren,_:=os.ReadFile(filepath.Join("/proc",strconv.Itoa(child),"task",strconv.Itoa(child),"children"))
-			if len(strings.Fields(string(grandchildren)))==0 {time.Sleep(10*time.Millisecond);continue}
-			grandchild,_:=strconv.Atoi(strings.Fields(string(grandchildren))[0]);blob,_:=json.Marshal([]int{cmd.Process.Pid,child,grandchild})
+		pids:=legacyGuardTree(cmd.Process.Pid)
+		if len(pids)>=4 {
+			blob,_:=json.Marshal(pids)
 			if err:=os.WriteFile(marker,blob,0600);err!=nil {t.Fatal(err)}
 			select{}
 		}
 		time.Sleep(10*time.Millisecond)
 	}
 	t.Fatal("guarded child did not create its descendant")
+}
+
+func legacyGuardTree(root int) []int {
+	pids:=[]int{root};seen:=map[int]bool{root:true}
+	for at:=0;at<len(pids);at++ {
+		paths,_:=filepath.Glob(filepath.Join("/proc",strconv.Itoa(pids[at]),"task","*","children"))
+		for _,path:=range paths {
+			blob,_:=os.ReadFile(path)
+			for _,field:=range strings.Fields(string(blob)) {
+				pid,err:=strconv.Atoi(field);if err==nil && !seen[pid] {seen[pid]=true;pids=append(pids,pid)}
+			}
+		}
+	}
+	return pids
 }
 
 func TestLegacyVPNGuardDropChild(t *testing.T) {
@@ -77,7 +88,7 @@ func TestLegacyVPNGuardParentDeathKillsDescendants(t *testing.T) {
 		if blob,err:=os.ReadFile(marker);err==nil && json.Unmarshal(blob,&pids)==nil {break}
 		time.Sleep(10*time.Millisecond)
 	}
-	if len(pids)!=3 {t.Fatal("guard test failed to start; PID namespaces must be available")}
+	if len(pids)<4 {t.Fatal("guard test failed to start; PID namespaces must be available")}
 	if err:=parent.Process.Kill();err!=nil {t.Fatal(err)}
 	_=parent.Wait()
 	deadline=time.Now().Add(5*time.Second)
