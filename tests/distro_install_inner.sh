@@ -99,6 +99,18 @@ systemctl daemon-reload
 if ! systemctl start xnvgatebox-pool.service; then
   journalctl -u xnvgatebox-pool.service --no-pager -n 35
   systemctl show xnvgatebox-pool.service -p Result -p ExecMainStatus -p ActiveState -p SubState
+  cat /tmp/source-fixture.log
+  SSL_CERT_FILE=/tmp/xnv-ci-source/cert.pem "$xnv_python" - <<'PY'
+import ssl,sys,urllib.request
+from pathlib import Path
+sys.path.insert(0,'/usr/local/lib/xnvgatebox/src')
+from vpngate_toolbox.source_fetch import _get_source_bytes
+url='https://127.0.0.1:'+Path('/tmp/xnv-ci-source/port').read_text()+'/'
+print('Controlled source diagnostic:',sys.version.split()[0],ssl.OPENSSL_VERSION)
+for name,request in [('urllib',lambda:urllib.request.urlopen(url,timeout=5).read()),('source transport',lambda:_get_source_bytes(url,5,12000000))]:
+ try:print(name,'bytes',len(request()))
+ except Exception as e:print(name,type(e).__name__,str(e))
+PY
   exit 1
 fi
 "$xnv_python" - <<'PY'

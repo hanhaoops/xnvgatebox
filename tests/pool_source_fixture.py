@@ -7,7 +7,7 @@ from pathlib import Path
 import ssl
 import subprocess
 
-assert Path('/.dockerenv').exists()
+assert Path('/.dockerenv').exists() or Path('/run/xnv-ci-vm').exists()
 root = Path('/tmp/xnv-ci-source')
 root.mkdir(mode=0o700, exist_ok=True)
 subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
