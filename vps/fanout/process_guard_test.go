@@ -35,20 +35,31 @@ func TestOpenVPNInstalledCipherOptions(t *testing.T) {
 func TestLegacyVPNGuardChild(t *testing.T) {
 	marker:=os.Getenv("XNV_TEST_GUARD_MARKER")
 	if marker=="" { return }
-	cmd:=exec.Command("/bin/sh","-c","sleep 600 & wait")
+	cmd:=exec.Command(os.Args[0],"-test.run=^TestLegacyVPNGuardDropChild$","-test.timeout=30s")
+	cmd.Env=append(os.Environ(),"XNV_TEST_GUARD_DROP=1")
 	done,err:=startVPNProcess(cmd);if err!=nil { t.Fatal(err) }
 	defer func(){ _=cmd.Process.Kill(); <-done }()
 	deadline:=time.Now().Add(5*time.Second)
 	for time.Now().Before(deadline) {
 		pids,err:=os.ReadFile(filepath.Join("/proc",strconv.Itoa(cmd.Process.Pid),"task",strconv.Itoa(cmd.Process.Pid),"children"))
 		if err==nil && len(strings.Fields(string(pids)))>0 {
-			child,_:=strconv.Atoi(strings.Fields(string(pids))[0]);blob,_:=json.Marshal([]int{cmd.Process.Pid,child})
+			child,_:=strconv.Atoi(strings.Fields(string(pids))[0])
+			grandchildren,_:=os.ReadFile(filepath.Join("/proc",strconv.Itoa(child),"task",strconv.Itoa(child),"children"))
+			if len(strings.Fields(string(grandchildren)))==0 {time.Sleep(10*time.Millisecond);continue}
+			grandchild,_:=strconv.Atoi(strings.Fields(string(grandchildren))[0]);blob,_:=json.Marshal([]int{cmd.Process.Pid,child,grandchild})
 			if err:=os.WriteFile(marker,blob,0600);err!=nil {t.Fatal(err)}
 			select{}
 		}
 		time.Sleep(10*time.Millisecond)
 	}
 	t.Fatal("guarded child did not create its descendant")
+}
+
+func TestLegacyVPNGuardDropChild(t *testing.T) {
+	if os.Getenv("XNV_TEST_GUARD_DROP")!="1" {return}
+	if err:=syscall.Setgid(65534);err!=nil {t.Fatal(err)}
+	if err:=syscall.Setuid(65534);err!=nil {t.Fatal(err)}
+	if err:=exec.Command("/bin/sh","-c","sleep 600 & wait").Run();err!=nil {t.Fatal(err)}
 }
 
 func TestLegacyVPNGuardParentDeathKillsDescendants(t *testing.T) {
@@ -66,7 +77,7 @@ func TestLegacyVPNGuardParentDeathKillsDescendants(t *testing.T) {
 		if blob,err:=os.ReadFile(marker);err==nil && json.Unmarshal(blob,&pids)==nil {break}
 		time.Sleep(10*time.Millisecond)
 	}
-	if len(pids)!=2 {t.Fatal("guard test failed to start; PID namespaces must be available")}
+	if len(pids)!=3 {t.Fatal("guard test failed to start; PID namespaces must be available")}
 	if err:=parent.Process.Kill();err!=nil {t.Fatal(err)}
 	_=parent.Wait()
 	deadline=time.Now().Add(5*time.Second)

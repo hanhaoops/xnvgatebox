@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"os/exec"
 	"runtime"
 	"strings"
@@ -13,12 +14,32 @@ import (
 // The VPN leader becomes PID 1 in a private PID namespace. When its parent
 // dies, Linux kills that leader and all descendants, including PPP hooks.
 // This works on pre-pidfd kernels without signalling a recycled host PID.
-func guardVPNProcess(cmd *exec.Cmd) {
+func guardVPNProcess(cmd *exec.Cmd) error {
+	executable, err := os.Executable()
+	if err != nil { return err }
+	path, args := cmd.Path, append([]string(nil), cmd.Args[1:]...)
+	cmd.Path = executable
+	cmd.Args = append([]string{executable, "--vpn-namespace-init", path}, args...)
 	if cmd.SysProcAttr == nil {
 		cmd.SysProcAttr = &syscall.SysProcAttr{}
 	}
 	cmd.SysProcAttr.Cloneflags |= syscall.CLONE_NEWPID
 	cmd.SysProcAttr.Pdeathsig = syscall.SIGKILL
+	return nil
+}
+
+// Keep namespace init privileged: sstpc/pppd may change UID, which clears their
+// own PDEATHSIG. The supervisor keeps the parent-death contract for the tree.
+func init() {
+	if len(os.Args)<2 || os.Args[1]!="--vpn-namespace-init" { return }
+	if os.Getpid()!=1 || os.Geteuid()!=0 || len(os.Args)<3 { os.Exit(125) }
+	child:=exec.Command(os.Args[2],os.Args[3:]...)
+	child.Stdin,child.Stdout,child.Stderr=os.Stdin,os.Stdout,os.Stderr
+	if err:=child.Run();err!=nil {
+		if status,ok:=err.(*exec.ExitError);ok && status.ExitCode()>0 { os.Exit(status.ExitCode()) }
+		os.Exit(125)
+	}
+	os.Exit(0)
 }
 
 // Linux PDEATHSIG belongs to the creating thread. Keep that thread alive until
@@ -36,8 +57,8 @@ func startVPNProcess(cmd *exec.Cmd) (<-chan error, error) {
 			}
 		}
 		defer runtime.UnlockOSThread()
-		guardVPNProcess(cmd)
-		err := cmd.Start()
+		err := guardVPNProcess(cmd)
+		if err == nil { err = cmd.Start() }
 		started <- err
 		if err == nil { finished <- cmd.Wait() }
 		close(finished)
