@@ -19,7 +19,7 @@ OWNED = ('etc/systemd/system/xnvgatebox-pool.timer',
          'etc/default/xnvgatebox-fanout', 'usr/local/bin/xnvgatebox',
          'usr/local/bin/xnvgatebox-fanout', 'etc/xnvgatebox',
          'var/lib/xnvgatebox', 'usr/local/lib/xnvgatebox',
-         'var/lib/xnvgatebox-deploy')
+         'var/lib/xnvgatebox-deploy', 'usr/local/lib/xnvgatebox-python')
 UNITS = ('xnvgatebox-pool.timer', 'xnvgatebox-pool.service', 'xnvgatebox-fanout.service')
 WORK = 'var/lib/xnvgatebox/fanout'
 LEGACY_WORK = 'var/lib/fanout'
@@ -238,6 +238,11 @@ class Uninstaller:
 
     def plan(self):
         paths, units = list(OWNED), list(UNITS)
+        runtime=self.path('usr/local/lib/xnvgatebox-python')
+        if runtime.exists() or runtime.is_symlink():
+            marker=runtime/'.xnvgatebox-runtime'
+            if runtime.is_symlink() or not runtime.is_dir() or marker.is_symlink() or not marker.is_file() or marker.read_text().strip()!='xnvgatebox private CPython runtime':
+                raise Refuse('专用 Python 目录归属不明，保留现场')
         instances = []
         journal = self.path('var/lib/xnvgatebox-deploy/transaction.json')
         if journal.exists() and json.loads(journal.read_text()).get('phase') != 'committed':
@@ -251,12 +256,14 @@ class Uninstaller:
             p = self.path('etc/systemd/system/' + unit)
             alternatives=[marker]
             if unit==UNITS[0]: alternatives.append('Description=Refresh xnvgatebox candidate pool on configured schedule')
-            if unit==UNITS[1]: alternatives.append(marker+' --schedule-dir /var/lib/xnvgatebox/fanout --scheduled')
+            if unit==UNITS[1]:
+                scheduled=marker+' --schedule-dir /var/lib/xnvgatebox/fanout --scheduled'
+                alternatives.extend([scheduled, scheduled.replace('/usr/bin/python3', '/usr/local/lib/xnvgatebox/deploy/python')])
             if p.exists() and not any(m in p.read_text() for m in alternatives): raise Refuse('项目服务已自定义，保留现场：' + unit)
             if p.exists():
                 text = p.read_text()
                 if re.search(r'^Exec(StartPre|StartPost|Stop|StopPost|Reload)=', text, re.M): raise Refuse('服务含自定义生命周期操作，保留现场')
-                if unit != UNITS[0] and re.findall(r'^ExecStart=(.*)$', text, re.M) not in [[m.removeprefix('ExecStart=')] for m in alternatives]: raise Refuse('服务启动参数已自定义，保留现场')
+                if unit != UNITS[0] and re.findall(r'^ExecStart=(.*)$', text, re.M) not in [[m[len('ExecStart='):]] for m in alternatives]: raise Refuse('服务启动参数已自定义，保留现场')
                 if unit == UNITS[0] and any(v.strip() != 'xnvgatebox-pool.service' for v in re.findall(r'^Unit=(.*)$', text, re.M)): raise Refuse('定时器指向其他服务，保留现场')
         if self.path(WORK).exists(): instances.append(Instance(self, WORK))
         if self.purge: paths.append('var/backups/xnvgatebox')

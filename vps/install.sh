@@ -23,9 +23,9 @@ done
 command -v systemctl >/dev/null || { echo '需要 systemd'; exit 1; }
 . /etc/os-release
 case "${ID:-}:${VERSION_ID:-}" in
-  debian:12|debian:13|ubuntu:22.04|ubuntu:24.04) package_family=deb ;;
+  debian:10|debian:11|debian:12|debian:13|ubuntu:22.04|ubuntu:24.04) package_family=deb ;;
   centos:9|centos:10) package_family=rpm ;;
-  *) echo '支持 Debian 12/13、Ubuntu 22.04/24.04 和 CentOS Stream 9/10'; exit 1 ;;
+  *) echo '支持 Debian 10/11/12/13、Ubuntu 22.04/24.04 和 CentOS Stream 9/10'; exit 1 ;;
 esac
 command -v flock >/dev/null || { echo '请先安装 util-linux'; exit 1; }
 mkdir -p /run/lock
@@ -34,6 +34,125 @@ flock -n 9 || { echo '已有安装或更新任务运行，请稍后查看状态'
 mkdir -p /var/lib/xnvgatebox-deploy
 task_tmp=$(mktemp -d /var/lib/xnvgatebox-deploy/install.XXXXXXXX)
 trap 'rm -rf "$task_tmp"' EXIT
+
+# Only repair stock entries for the selected retired Debian release. Third-party
+# repositories and other suites stay untouched; package signatures remain required.
+repair_debian_archive() {
+  local suite source replacement
+  case "$VERSION_ID" in 10) suite=buster ;; 11) suite=bullseye ;; *) return 1 ;; esac
+  for source in /etc/apt/sources.list /etc/apt/sources.list.d/*.list; do
+    [[ -f $source && ! -L $source ]] || continue
+    replacement=$(mktemp "$task_tmp/apt.XXXXXXXX")
+    awk -v suite="$suite" '
+      /^[ \t]*deb(-src)?[ \t]+/ {
+        changed=0
+        for (i=1;i<NF;i++) {
+          if ($i ~ /^https?:\/\/(deb|security|ftp)\.debian\.org\/(debian|debian-security)\/?$/ &&
+              ($(i+1)==suite || $(i+1)==suite"/updates" || $(i+1)==suite"-security" || $(i+1)==suite"-updates" || $(i+1)==suite"-backports")) {
+            if ($i ~ /debian-security/) $i="https://archive.debian.org/debian-security"
+            else $i="https://archive.debian.org/debian"
+            changed=1
+          }
+        }
+        if (changed) {
+          if ($0 ~ /\[/) sub(/\[/,"[check-valid-until=no ")
+          else sub(/deb(-src)?[ \t]+/,"&[check-valid-until=no] ")
+        }
+      }
+      {print}
+    ' "$source" > "$replacement"
+    if ! cmp -s "$source" "$replacement"; then
+      [[ -e $source.xnvgatebox-before-archive ]] || cp -p "$source" "$source.xnvgatebox-before-archive"
+      chmod --reference="$source" "$replacement"
+      cat "$replacement" > "$source"
+      echo '已将失效的标准 Debian 来源切换到官方签名归档，原配置已备份。'
+    fi
+  done
+}
+
+apt_refresh() {
+  apt-get -o APT::Update::Error-Mode=any update && return 0
+  [[ $ID == debian && ( $VERSION_ID == 10 || $VERSION_ID == 11 ) ]] || return 1
+  repair_debian_archive
+  apt-get -o APT::Update::Error-Mode=any update
+}
+
+prepare_legacy_python() {
+  local runtime=/usr/local/lib/xnvgatebox-python version=3.12.16 prefix staged
+  prefix=$runtime/$version
+  if [[ -e $runtime || -L $runtime ]]; then
+    [[ -d $runtime && ! -L $runtime && -f $runtime/.xnvgatebox-runtime ]] || { echo '专用 Python 目录归属不明，保留现场'; exit 1; }
+  else
+    mkdir -m 755 "$runtime"
+    printf '%s\n' 'xnvgatebox private CPython runtime' > "$runtime/.xnvgatebox-runtime"
+  fi
+  if [[ ! -x $prefix/bin/python3.12 ]]; then
+    echo '为 Debian 10 构建项目专用 Python（单线程；保留系统 Python）…'
+    DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y build-essential libssl-dev zlib1g-dev libffi-dev libbz2-dev liblzma-dev libsqlite3-dev libreadline-dev libncursesw5-dev uuid-dev xz-utils
+    curl -fLsS --retry 3 --connect-timeout 15 --max-time 180 "https://www.python.org/ftp/python/$version/Python-$version.tar.xz" -o "$task_tmp/python.tar.xz"
+    printf '%s  %s\n' b5796915dc45ff745cfb4e990a7e7c93d6f546328a102ce31448d69ebc37575c "$task_tmp/python.tar.xz" | sha256sum -c -
+    tar -xJf "$task_tmp/python.tar.xz" -C "$task_tmp"
+    (
+      cd "$task_tmp/Python-$version"
+      ./configure --prefix="$prefix" --with-ensurepip=no --disable-test-modules --without-static-libpython
+      make -j1
+      make DESTDIR="$task_tmp/python-stage" install
+    )
+    staged=$task_tmp/python-stage$prefix
+    env -u PYTHONPATH PYTHONHOME="$staged" "$staged/bin/python3.12" -s -c 'import ssl,ctypes,bz2,lzma,sqlite3,hashlib; assert ssl.OPENSSL_VERSION_INFO >= (1,1,1)'
+    cp "$task_tmp/Python-$version/LICENSE" "$staged/LICENSE.cpython"
+    [[ ! -e $prefix && ! -L $prefix ]] || { echo '专用 Python 版本目录不完整，保留现场'; exit 1; }
+    mv "$staged" "$prefix"
+  fi
+  "$prefix/bin/python3.12" -I -c 'import ssl,ctypes,bz2,lzma,sqlite3,sys; assert sys.version_info[:3] == (3,12,16)'
+  mkdir -p "$runtime/bin"
+  ln -s "../$version/bin/python3.12" "$runtime/bin/.python3-$$"
+  mv -Tf "$runtime/bin/.python3-$$" "$runtime/bin/python3"
+}
+
+prepare_legacy_sstp() {
+  local ppp_version ppp_full ppp_libdir sstp_root dependencies
+  echo '为当前 Debian / PPP 构建 SSTP 客户端…'
+  DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y build-essential autoconf automake libtool pkg-config libssl-dev libevent-dev ppp-dev dpkg-dev bzip2
+  curl -fLsS --retry 3 --connect-timeout 15 --max-time 180 https://deb.debian.org/debian/pool/main/s/sstp-client/sstp-client_1.0.21.orig.tar.bz2 -o "$task_tmp/sstp-debian.tar.bz2"
+  printf '%s  %s\n' 19106e32b7145932ada98376b370b335424be9d579fd626dfb50b254712a50a4 "$task_tmp/sstp-debian.tar.bz2" | sha256sum -c -
+  tar -xjf "$task_tmp/sstp-debian.tar.bz2" -C "$task_tmp"
+  ppp_full=$(dpkg-query -W -f='${Version}' ppp)
+  ppp_version=$(pppd --version 2>&1 | awk '/pppd version/{print $3}')
+  [[ $ppp_version =~ ^2\.[0-9]+\.[0-9]+$ ]] || { echo '无法确认 PPP ABI'; exit 1; }
+  ppp_libdir=/usr/lib/pppd/$ppp_version
+  # Upstream defaults to 2.4.7; do not falsely enable the 2.4.9 notifier on buster.
+  if [[ $ppp_version != 2.4.7 ]] && ! pkg-config --exists pppd; then
+    mkdir -p "$task_tmp/pkgconfig-debian"
+    printf 'Name: pppd\nDescription: Local PPP development headers\nVersion: %s\nLibs:\nCflags:\n' "$ppp_version" > "$task_tmp/pkgconfig-debian/pppd.pc"
+    export PKG_CONFIG_PATH="$task_tmp/pkgconfig-debian${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+  fi
+  sstp_root=$task_tmp/sstp-deb-root
+  (
+    cd "$task_tmp/sstp-client-1.0.21"
+    autoreconf -fi
+    ./configure --prefix=/usr --libdir=/usr/lib/xnvgatebox-sstp --sysconfdir=/etc --with-runtime-dir=/run/sstpc --with-system-ca-path=/etc/ssl/certs --with-pppd-plugin-dir="$ppp_libdir" --disable-static
+    make -j1
+    make DESTDIR="$sstp_root" install
+    mkdir -p debian
+    printf 'Source: xnvgatebox-sstp-client\nSection: net\nPriority: optional\nMaintainer: xnvgatebox installer <noreply@localhost>\nStandards-Version: 4.3.0\n\nPackage: xnvgatebox-sstp-client\nArchitecture: any\nDescription: Locally built SSTP client\n' > debian/control
+    dpkg-shlibdeps --ignore-missing-info -O -l"$sstp_root/usr/lib/xnvgatebox-sstp" -e"$sstp_root/usr/sbin/sstpc" -e"$sstp_root$ppp_libdir/sstp-pppd-plugin.so" > "$task_tmp/sstp-dependencies"
+  )
+  dependencies=$(sed -n 's/^shlibs:Depends=//p' "$task_tmp/sstp-dependencies")
+  [[ -n $dependencies ]] || { echo '无法确认 SSTP 系统依赖'; exit 1; }
+  find "$sstp_root" -name '*.la' -delete
+  rm -rf "$sstp_root/usr/include" "$sstp_root/usr/lib/xnvgatebox-sstp/pkgconfig"
+  mkdir -p "$sstp_root/DEBIAN" "$sstp_root/etc/ld.so.conf.d" "$sstp_root/usr/share/doc/xnvgatebox-sstp-client"
+  cp "$task_tmp/sstp-client-1.0.21/COPYING" "$sstp_root/usr/share/doc/xnvgatebox-sstp-client/copyright"
+  printf '%s\n' /usr/lib/xnvgatebox-sstp > "$sstp_root/etc/ld.so.conf.d/xnvgatebox-sstp.conf"
+  printf 'Package: xnvgatebox-sstp-client\nVersion: 1.0.21-1\nArchitecture: amd64\nMaintainer: xnvgatebox installer <noreply@localhost>\nDepends: ppp (= %s), %s, adduser\nConflicts: sstp-client\nDescription: SSTP client built for the local PPP ABI\n' "$ppp_full" "$dependencies" > "$sstp_root/DEBIAN/control"
+  printf '#!/bin/sh\nset -e\ngetent group sstpc >/dev/null || addgroup --system sstpc\ngetent passwd sstpc >/dev/null || adduser --system --ingroup sstpc --home /run/sstpc --no-create-home --shell /usr/sbin/nologin sstpc\nldconfig\n' > "$sstp_root/DEBIAN/postinst"
+  printf '#!/bin/sh\nset -e\nldconfig\n' > "$sstp_root/DEBIAN/postrm"
+  chmod 755 "$sstp_root/DEBIAN/postinst" "$sstp_root/DEBIAN/postrm"
+  dpkg-deb --build "$sstp_root" "$task_tmp/xnvgatebox-sstp-client.deb"
+  apt-get install -y "$task_tmp/xnvgatebox-sstp-client.deb"
+}
+
 missing=0
 for dependency in curl python3 openvpn ip iptables sstpc pppd unshare mount sysctl; do
   command -v "$dependency" >/dev/null || missing=1
@@ -41,8 +160,13 @@ done
 if ((missing)); then
   echo '准备系统依赖…'
   if [[ $package_family == deb ]]; then
-    DEBIAN_FRONTEND=noninteractive apt-get update -qq
-    DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y -qq ca-certificates curl python3 openvpn iproute2 iptables sstp-client ppp util-linux procps
+    apt_refresh
+    DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y -qq ca-certificates curl python3 openvpn iproute2 iptables ppp util-linux procps
+    if [[ $ID == debian && ( $VERSION_ID == 10 || $VERSION_ID == 11 ) ]]; then
+      command -v sstpc >/dev/null || prepare_legacy_sstp
+    else
+      DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y -qq sstp-client
+    fi
   else
     dnf -y install ca-certificates python3 iproute iptables ppp util-linux procps-ng
     command -v curl >/dev/null || dnf -y install curl
@@ -112,20 +236,27 @@ SPEC
     fi
   fi
 fi
+if [[ $ID == debian && $VERSION_ID == 10 ]]; then
+  if ! python3 -c 'import sys; assert sys.version_info >= (3,9)' 2>/dev/null || [[ -d /usr/local/lib/xnvgatebox-python ]]; then
+    prepare_legacy_python
+  fi
+fi
+xnv_python=python3
+[[ ! -x /usr/local/lib/xnvgatebox-python/bin/python3 ]] || xnv_python=/usr/local/lib/xnvgatebox-python/bin/python3
 echo '检查系统依赖…'
-python3 -c 'import sys; assert sys.version_info >= (3,9), "需要 Python 3.9+"'
+"$xnv_python" -c 'import sys; assert sys.version_info >= (3,9), "需要 Python 3.9+"'
 for dependency in curl python3 openvpn ip iptables sstpc pppd unshare mount sysctl; do
   command -v "$dependency" >/dev/null || { echo "缺少系统依赖：$dependency"; exit 1; }
 done
-[[ -n $job_id ]] || job_id=$(python3 -c 'import secrets;print(secrets.token_hex(12))')
+[[ -n $job_id ]] || job_id=$("$xnv_python" -c 'import secrets;print(secrets.token_hex(12))')
 status_helper=/usr/local/lib/xnvgatebox/deploy/installer.py
 [[ -f $status_helper ]] || status_helper=/var/lib/xnvgatebox-deploy/recover.py
 if [[ -f $status_helper ]]; then
-  python3 "$status_helper" init --job-id "$job_id"
+  "$xnv_python" "$status_helper" init --job-id "$job_id"
 fi
 mark_phase() {
   if [[ -f $status_helper ]]; then
-    python3 "$status_helper" mark --job-id "$job_id" --phase "$1" --target "$release_tag"
+    "$xnv_python" "$status_helper" mark --job-id "$job_id" --phase "$1" --target "$release_tag"
   fi
 }
 on_exit() {
@@ -137,14 +268,14 @@ on_exit() {
 trap on_exit EXIT
 if [[ -f /var/lib/xnvgatebox-deploy/transaction.json ]]; then
   [[ -f /var/lib/xnvgatebox-deploy/recover.py ]] || { echo '存在未完成部署且缺少恢复工具，保留现场'; exit 1; }
-  python3 /var/lib/xnvgatebox-deploy/recover.py recover --job-id "$job_id"
+  "$xnv_python" /var/lib/xnvgatebox-deploy/recover.py recover --job-id "$job_id"
 fi
 mark_phase preparing
 if [[ -z $package ]]; then
   if [[ -z $release_tag ]]; then
     curl -fLsS --retry 3 --connect-timeout 15 --max-time 60 -H 'Accept: application/vnd.github+json' \
       https://api.github.com/repos/hanhaoops/xnvgatebox/releases/latest -o "$task_tmp/release.json"
-    release_tag=$(python3 - "$task_tmp/release.json" <<'PY'
+    release_tag=$("$xnv_python" - "$task_tmp/release.json" <<'PY'
 import json,re,sys
 r=json.load(open(sys.argv[1]));tag=r.get('tag_name','')
 if not re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+',tag) or r.get('draft') or r.get('prerelease'):raise SystemExit('没有可用正式发布')
@@ -165,7 +296,7 @@ fi
 mark_phase verifying
 echo '校验并解包…'
 # Check only the expected member; never let checksum text choose local paths.
-python3 - "$task_tmp" "$release_tag" <<'PY'
+"$xnv_python" - "$task_tmp" "$release_tag" <<'PY'
 import hashlib,json,pathlib,re,sys,tarfile
 base=pathlib.Path(sys.argv[1]);expected=sys.argv[2];name='xnvgatebox-linux-amd64.tar.gz'
 lines=[line.split() for line in (base/'checksums.txt').read_text().splitlines()]
@@ -191,6 +322,6 @@ with tarfile.open(base/name) as t:
         if m.isdir():p.mkdir(parents=True,exist_ok=True,mode=0o700)
         else:p.parent.mkdir(parents=True,exist_ok=True,mode=0o700);p.write_bytes(files[m.name]);p.chmod(m.mode & 0o777)
 PY
-python3 "$task_tmp/unpack/deploy/installer.py" install --stage "$task_tmp/unpack" --job-id "$job_id"
+"$xnv_python" "$task_tmp/unpack/deploy/installer.py" install --stage "$task_tmp/unpack" --job-id "$job_id"
 echo '安装完成。查看管理地址和密码：xnvgatebox access'
 echo '首次使用：设置出口 → 等待就绪 → 复制订阅 → 导入使用。'

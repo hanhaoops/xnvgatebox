@@ -96,7 +96,7 @@ func lookupThirdPartyEgress(ctx context.Context, dir, ip string) EgressProfile {
 	unknown := EgressProfile{IP: ip, Protocol: "socks5", IPType: "unknown"}
 	bounded, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(bounded, "python3", envOr("FANOUT_TOOLBOX_SCRIPT", "/usr/local/lib/xnvgatebox/scripts/toolbox.py"), "--config", envOr("FANOUT_POOL_CONFIG", "/etc/xnvgatebox/pool.json"), "--env-file", envOr("FANOUT_INTELLIGENCE_ENV_FILE", "/etc/xnvgatebox/intelligence.env"), "profile-socks5", "--ip", ip, "--country", "--cache", filepath.Join(dir, "intelligence", "socks5-cache.json"))
+	cmd := exec.CommandContext(bounded, pythonCommand(), envOr("FANOUT_TOOLBOX_SCRIPT", "/usr/local/lib/xnvgatebox/scripts/toolbox.py"), "--config", envOr("FANOUT_POOL_CONFIG", "/etc/xnvgatebox/pool.json"), "--env-file", envOr("FANOUT_INTELLIGENCE_ENV_FILE", "/etc/xnvgatebox/intelligence.env"), "profile-socks5", "--ip", ip, "--country", "--cache", filepath.Join(dir, "intelligence", "socks5-cache.json"))
 	out, err := cmdOutput(cmd)
 	if err != nil {
 		return unknown

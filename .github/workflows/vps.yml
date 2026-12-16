@@ -56,16 +56,20 @@ jobs:
         with:
           name: xnvgatebox-linux-amd64
           path: dist/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: xnvgatebox-kernel-tests
+          path: /tmp/xnvgatebox-tests
 
   distro-install:
     name: Install ${{ matrix.image }}
     needs: vps
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        image: ['debian:12', 'debian:13', 'ubuntu:22.04', 'ubuntu:24.04', 'quay.io/centos/centos:stream9', 'quay.io/centos/centos:stream10']
+        image: ['debian:10', 'debian:11', 'debian:12', 'debian:13', 'ubuntu:22.04', 'ubuntu:24.04', 'quay.io/centos/centos:stream9', 'quay.io/centos/centos:stream10']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -77,6 +81,26 @@ jobs:
       - run: bash tests/distro_install.sh "${{ matrix.image }}"
         env:
           XNV_TEST_CLIENT: ${{ matrix.image == 'debian:12' && 'mihomo' || '' }}
+
+  debian10-kernel:
+    name: Debian 10 native Linux 4.19
+    needs: vps
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: xnvgatebox-linux-amd64
+          path: dist/
+      - uses: actions/download-artifact@v4
+        with:
+          name: xnvgatebox-kernel-tests
+          path: /tmp/
+      - run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 qemu-utils cloud-image-utils
+      - run: sudo --preserve-env=GITHUB_ACTIONS bash tests/debian10_vm.sh
 
   mirror-source:
     if: github.event_name == 'workflow_dispatch' && inputs.live_mirror

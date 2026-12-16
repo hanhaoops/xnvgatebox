@@ -216,7 +216,7 @@ class Installer:
         if not config.exists():config=self.stage/'config/settings.json'
         # Validate local settings with the new package, without requesting any
         # upstream. Candidate refresh belongs to the console/timer, not deploy.
-        self.r.run(['python3','-c',
+        self.r.run([sys.executable,'-c',
             'import sys;from pathlib import Path;sys.path.insert(0,sys.argv[1]);'
             'from vpngate_toolbox.config import load_settings;load_settings(Path(sys.argv[2]))',
             self.stage/'src',config],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)

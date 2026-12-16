@@ -267,7 +267,17 @@ func (t *Tunnel) startOpenVPN(dir string) error {
 
 	logPath := filepath.Join(dir, ns+".log")
 	ctx := t.workContext()
-	cmd := exec.CommandContext(ctx, "ip", "netns", "exec", ns, "openvpn",
+	versionCtx, cancelVersion := context.WithTimeout(ctx, 5*time.Second)
+	version, versionErr := cmdOutput(exec.CommandContext(versionCtx, "openvpn", "--version"))
+	cancelVersion()
+	if versionErr != nil {
+		return fmt.Errorf("无法检查 OpenVPN 版本")
+	}
+	ciphers, err := openvpnCipherOptions(string(version))
+	if err != nil {
+		return err
+	}
+	args := []string{"netns", "exec", ns, "openvpn",
 		"--config", cfgPath,
 		"--auth-user-pass", authPath,
 		"--auth-nocache",
@@ -275,10 +285,12 @@ func (t *Tunnel) startOpenVPN(dir string) error {
 		"--connect-retry-max", "2",
 		"--connect-timeout", "20",
 		"--tls-timeout", "10",
-		"--data-ciphers", "AES-128-CBC:AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305",
 		"--verb", "3",
 		"--log", logPath,
-	)
+	}
+	args = append(args, ciphers...)
+	cmd := exec.CommandContext(ctx, "ip", args...)
+	guardVPNProcess(cmd)
 	if err := cmdStart(cmd); err != nil {
 		return fmt.Errorf("启动 openvpn 失败: %w", err)
 	}

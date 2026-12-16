@@ -35,7 +35,7 @@ class System:
     def run(self, args, check=True, **kwargs):
         args = list(map(str, args))
         self.events.append(args)
-        if args[0] == 'python3':
+        if args[0] in ('python3', d.sys.executable):
             if self.fail_config: raise subprocess.CalledProcessError(self.config_exit, args)
             if 'pool' in args: raise AssertionError('Installer must never fetch a candidate pool')
         elif '-check-state' in args:

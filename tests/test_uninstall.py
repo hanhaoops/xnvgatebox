@@ -65,6 +65,7 @@ class UninstallTests(unittest.TestCase):
         timer.write_text(timer.read_text().replace('Refresh xnvgatebox candidate pool on configured schedule','Refresh xnvgatebox candidate pool every ten minutes').replace('OnUnitActiveSec=30min','OnUnitActiveSec=10min'))
         service=self.root/'etc/systemd/system/xnvgatebox-pool.service'
         service.write_text(service.read_text().replace(' --schedule-dir /var/lib/xnvgatebox/fanout --scheduled',''))
+        service.write_text(service.read_text().replace('/usr/local/lib/xnvgatebox/deploy/python','/usr/bin/python3'))
         self.i.execute()
         self.assertFalse(timer.exists());self.assertFalse(service.exists());self.protected()
 
@@ -95,6 +96,9 @@ class UninstallTests(unittest.TestCase):
                 put(self.root/name/'marker')
             else: put(self.root/name)
         for unit in u.UNITS: put(self.root/'etc/systemd/system'/unit, (ROOT/'vps/deploy'/unit).read_text())
+        runtime=self.root/'usr/local/lib/xnvgatebox-python'
+        if runtime.is_file():runtime.unlink()
+        put(runtime/'.xnvgatebox-runtime','xnvgatebox private CPython runtime')
         put(self.root/u.WORK/'netbase','187')
         put(self.root/u.WORK/'state.json',json.dumps({'tunnels':[{'slot':1}]}))
         put(self.root/'var/backups/xnvgatebox/install-old/project.tar.gz')
@@ -139,6 +143,12 @@ class UninstallTests(unittest.TestCase):
         self.assertTrue((self.root/u.LEGACY_WORK).exists()); self.assertIn('fo2',self.r.ns)
         self.assertEqual(list(self.r.links),['fov2']); self.protected()
         self.i.execute()  # repeated uninstall is harmless
+
+    def test_unknown_private_python_is_not_removed(self):
+        runtime=self.root/'usr/local/lib/xnvgatebox-python'
+        (runtime/'.xnvgatebox-runtime').write_text('unrelated files')
+        with self.assertRaises(u.Refuse):self.i.execute()
+        self.assertTrue(runtime.exists());self.protected()
 
     def test_purge_and_legacy_remove_verified_old_files_and_diagnostic_networks(self):
         self.legacy(); ns,_=self.network(u.WORK,-3,16000,187)

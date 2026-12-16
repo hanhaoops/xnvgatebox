@@ -194,6 +194,7 @@ func (s *SstpManager) probeEndpoint(ctx context.Context, n Node, e SstpEndpoint,
 	command := []string{"netns", "exec", t.nsName(), "unshare", "--mount", "--propagation", "private", "--", "/bin/sh", filepath.Join(dir, t.nsName()+".launch"), dir, sstpc, e.Host, t.nsName(), net.JoinHostPort(n.IP, strconv.Itoa(e.Port))}
 	cmd = exec.Command("ip", command...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Pdeathsig: syscall.SIGKILL}
+	guardVPNProcess(cmd)
 	logFile, err := os.OpenFile(filepath.Join(dir, "sstp.log"), os.O_CREATE|os.O_WRONLY, 0600)
 	if err != nil {
 		return r
@@ -273,7 +274,7 @@ func lookupSstpEgress(ctx context.Context, dir, ip string) EgressProfile {
 	unknown := EgressProfile{IP: ip, Protocol: "sstp", IPType: "unknown", IntelligenceStatus: "not_configured"}
 	bounded, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(bounded, "python3", envOr("FANOUT_TOOLBOX_SCRIPT", "/usr/local/lib/xnvgatebox/scripts/toolbox.py"), "--config", envOr("FANOUT_POOL_CONFIG", "/etc/xnvgatebox/pool.json"), "--env-file", envOr("FANOUT_INTELLIGENCE_ENV_FILE", "/etc/xnvgatebox/intelligence.env"), "profile-sstp", "--ip", ip, "--country", "--cache", filepath.Join(dir, "intelligence", "sstp-cache.json"))
+	cmd := exec.CommandContext(bounded, pythonCommand(), envOr("FANOUT_TOOLBOX_SCRIPT", "/usr/local/lib/xnvgatebox/scripts/toolbox.py"), "--config", envOr("FANOUT_POOL_CONFIG", "/etc/xnvgatebox/pool.json"), "--env-file", envOr("FANOUT_INTELLIGENCE_ENV_FILE", "/etc/xnvgatebox/intelligence.env"), "profile-sstp", "--ip", ip, "--country", "--cache", filepath.Join(dir, "intelligence", "sstp-cache.json"))
 	out, err := cmdOutput(cmd)
 	if err != nil {
 		return unknown
