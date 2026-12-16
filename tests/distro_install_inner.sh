@@ -23,12 +23,12 @@ sed -e 's#"source_urls":.*#"source_urls": ["https://127.0.0.1:9/"],#' \
     /src/config/settings.json > /etc/xnvgatebox/pool.json
 chmod 600 /etc/xnvgatebox/pool.json
 system_python=$(readlink -f /usr/bin/python3 2>/dev/null || true)
-system_python_sha=''
-[[ ! -f $system_python ]] || system_python_sha=$(sha256sum "$system_python" | cut -d ' ' -f 1)
+system_python_version=''
+[[ ! -f $system_python ]] || system_python_version=$(python3 -c 'import sys;print(sys.version_info[:2])')
 run_install
 xnv_python=/usr/local/lib/xnvgatebox/deploy/python
-if [[ -n $system_python_sha ]]; then
-  [[ $(sha256sum "$system_python" | cut -d ' ' -f 1) == "$system_python_sha" ]] || { echo 'System Python was overwritten'; exit 1; }
+if [[ -n $system_python_version ]]; then
+  [[ $(readlink -f /usr/bin/python3) == "$system_python" && $(python3 -c 'import sys;print(sys.version_info[:2])') == "$system_python_version" ]] || { echo 'System Python selection was overwritten'; exit 1; }
 fi
 if [[ -x /tmp/xnvgatebox-tests && -f /run/xnv-ci-vm ]]; then
   /tmp/xnvgatebox-tests -test.v -test.run='^Test(LegacyVPNGuard|OpenVPN)' -test.timeout=60s

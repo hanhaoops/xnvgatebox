@@ -47,9 +47,9 @@ repair_debian_archive() {
       /^[ \t]*deb(-src)?[ \t]+/ {
         changed=0
         for (i=1;i<NF;i++) {
-          if ($i ~ /^https?:\/\/(deb|security|ftp)\.debian\.org\/(debian|debian-security)\/?$/ &&
+          if ($i ~ /^https?:\/\/(deb|security|ftp)\.debian\.org(\/(debian|debian-security))?\/?$/ &&
               ($(i+1)==suite || $(i+1)==suite"/updates" || $(i+1)==suite"-security" || $(i+1)==suite"-updates" || $(i+1)==suite"-backports")) {
-            if ($i ~ /debian-security/) $i="https://archive.debian.org/debian-security"
+            if ($i ~ /debian-security/ || $i ~ /:\/\/security\.debian\.org/) $i="https://archive.debian.org/debian-security"
             else $i="https://archive.debian.org/debian"
             changed=1
           }
@@ -71,9 +71,8 @@ repair_debian_archive() {
 }
 
 apt_refresh() {
-  apt-get -o APT::Update::Error-Mode=any update && return 0
-  [[ $ID == debian && ( $VERSION_ID == 10 || $VERSION_ID == 11 ) ]] || return 1
-  repair_debian_archive
+  # Retired mirrors can serve valid indexes whose .debs have already moved.
+  if [[ $ID == debian && ( $VERSION_ID == 10 || $VERSION_ID == 11 ) ]]; then repair_debian_archive; fi
   apt-get -o APT::Update::Error-Mode=any update
 }
 
@@ -81,11 +80,12 @@ prepare_legacy_python() {
   local runtime=/usr/local/lib/xnvgatebox-python version=3.12.16 prefix staged
   prefix=$runtime/$version
   if [[ -e $runtime || -L $runtime ]]; then
-    [[ -d $runtime && ! -L $runtime && -f $runtime/.xnvgatebox-runtime ]] || { echo '专用 Python 目录归属不明，保留现场'; exit 1; }
+    [[ -d $runtime && ! -L $runtime && -f $runtime/.xnvgatebox-runtime && ! -L $runtime/.xnvgatebox-runtime && $(cat "$runtime/.xnvgatebox-runtime") == 'xnvgatebox private CPython runtime' ]] || { echo '专用 Python 目录归属不明，保留现场'; exit 1; }
   else
     mkdir -m 755 "$runtime"
     printf '%s\n' 'xnvgatebox private CPython runtime' > "$runtime/.xnvgatebox-runtime"
   fi
+  [[ ! -L $prefix && ! -L $runtime/bin ]] || { echo '专用 Python 路径为符号链接，保留现场'; exit 1; }
   if [[ ! -x $prefix/bin/python3.12 ]]; then
     echo '为 Debian 10 构建项目专用 Python（单线程；保留系统 Python）…'
     DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y build-essential libssl-dev zlib1g-dev libffi-dev libbz2-dev liblzma-dev libsqlite3-dev libreadline-dev libncursesw5-dev uuid-dev xz-utils
@@ -128,10 +128,16 @@ prepare_legacy_sstp() {
     export PKG_CONFIG_PATH="$task_tmp/pkgconfig-debian${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
   fi
   sstp_root=$task_tmp/sstp-deb-root
+  if [[ $ppp_version == 2.4.7 && ! -f /usr/include/pppd/mppe.h ]]; then
+    curl -fLsS --retry 3 --connect-timeout 15 --max-time 120 https://archive.debian.org/debian/pool/main/p/ppp/ppp_2.4.7.orig.tar.gz -o "$task_tmp/ppp-source.tar.gz"
+    printf '%s  %s\n' 02e0a3dd3e4799e33103f70ec7df75348c8540966ee7c948e4ed8a42bbccfb30 "$task_tmp/ppp-source.tar.gz" | sha256sum -c -
+    mkdir -p "$task_tmp/ppp-headers"
+    tar -xOf "$task_tmp/ppp-source.tar.gz" ppp-2.4.7/pppd/mppe.h > "$task_tmp/ppp-headers/mppe.h"
+  fi
   (
     cd "$task_tmp/sstp-client-1.0.21"
     autoreconf -fi
-    ./configure --prefix=/usr --libdir=/usr/lib/xnvgatebox-sstp --sysconfdir=/etc --with-runtime-dir=/run/sstpc --with-system-ca-path=/etc/ssl/certs --with-pppd-plugin-dir="$ppp_libdir" --disable-static
+    CPPFLAGS="-I$task_tmp/ppp-headers" ./configure --prefix=/usr --libdir=/usr/lib/xnvgatebox-sstp --sysconfdir=/etc --with-runtime-dir=/run/sstpc --with-system-ca-path=/etc/ssl/certs --with-pppd-plugin-dir="$ppp_libdir" --disable-static
     make -j1
     make DESTDIR="$sstp_root" install
     mkdir -p debian
@@ -144,6 +150,7 @@ prepare_legacy_sstp() {
   rm -rf "$sstp_root/usr/include" "$sstp_root/usr/lib/xnvgatebox-sstp/pkgconfig"
   mkdir -p "$sstp_root/DEBIAN" "$sstp_root/etc/ld.so.conf.d" "$sstp_root/usr/share/doc/xnvgatebox-sstp-client"
   cp "$task_tmp/sstp-client-1.0.21/COPYING" "$sstp_root/usr/share/doc/xnvgatebox-sstp-client/copyright"
+  [[ ! -f $task_tmp/ppp-headers/mppe.h ]] || cp "$task_tmp/ppp-headers/mppe.h" "$sstp_root/usr/share/doc/xnvgatebox-sstp-client/mppe-header-source.txt"
   printf '%s\n' /usr/lib/xnvgatebox-sstp > "$sstp_root/etc/ld.so.conf.d/xnvgatebox-sstp.conf"
   printf 'Package: xnvgatebox-sstp-client\nVersion: 1.0.21-1\nArchitecture: amd64\nMaintainer: xnvgatebox installer <noreply@localhost>\nDepends: ppp (= %s), %s, adduser\nConflicts: sstp-client\nDescription: SSTP client built for the local PPP ABI\n' "$ppp_full" "$dependencies" > "$sstp_root/DEBIAN/control"
   printf '#!/bin/sh\nset -e\ngetent group sstpc >/dev/null || addgroup --system sstpc\ngetent passwd sstpc >/dev/null || adduser --system --ingroup sstpc --home /run/sstpc --no-create-home --shell /usr/sbin/nologin sstpc\nldconfig\n' > "$sstp_root/DEBIAN/postinst"
@@ -316,6 +323,7 @@ with tarfile.open(base/name) as t:
     build=json.loads(files['BUILD.json']);version=files['VERSION'].decode().strip()
     if version!=build.get('version') or (expected and (version!=expected or build.get('source_dirty') is not False or build.get('manager_origin')!='built_from_source')):raise SystemExit('安装包版本或源码信息不匹配')
     if 'deploy/installer.py' not in files:raise SystemExit('所选旧版本不支持完整包更新，请使用对应版本的安装说明')
+    if 'deploy/python' not in files or not any(m.name=='deploy/python' and m.mode & 0o111 for m in entries):raise SystemExit('安装包缺少可执行 Python 启动器')
     out=base/'unpack';out.mkdir(mode=0o700)
     for m in entries:
         p=out/m.name

@@ -316,7 +316,7 @@ class InstallerTests(unittest.TestCase):
 class ArchiveTests(unittest.TestCase):
     def package(self, root, mutation=None, extra=None):
         files = {n: b'synthetic' for n in ('bin/xnvgatebox-manager', 'bin/xray',
-                 'deploy/installer.py', 'deploy/xnvgatebox', 'scripts/toolbox.py', 'config/settings.json')}
+                 'deploy/installer.py', 'deploy/xnvgatebox', 'deploy/python', 'scripts/toolbox.py', 'config/settings.json')}
         files['VERSION'] = b'v0.5.0\n'
         files['BUILD.json'] = json.dumps({'version': 'v0.5.0', 'source_dirty': False,
                                         'manager_origin': 'built_from_source'}).encode()

@@ -36,9 +36,8 @@ func TestLegacyVPNGuardChild(t *testing.T) {
 	marker:=os.Getenv("XNV_TEST_GUARD_MARKER")
 	if marker=="" { return }
 	cmd:=exec.Command("/bin/sh","-c","sleep 600 & wait")
-	guardVPNProcess(cmd)
-	if err:=cmd.Start();err!=nil { t.Fatal(err) }
-	defer func(){ _=cmd.Process.Kill(); _=cmd.Wait() }()
+	done,err:=startVPNProcess(cmd);if err!=nil { t.Fatal(err) }
+	defer func(){ _=cmd.Process.Kill(); <-done }()
 	deadline:=time.Now().Add(5*time.Second)
 	for time.Now().Before(deadline) {
 		pids,err:=os.ReadFile(filepath.Join("/proc",strconv.Itoa(cmd.Process.Pid),"task",strconv.Itoa(cmd.Process.Pid),"children"))

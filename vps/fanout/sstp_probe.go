@@ -160,7 +160,7 @@ func (s *SstpManager) probeEndpoint(ctx context.Context, n Node, e SstpEndpoint,
 	t.Node.Config = fmt.Sprintf("proto tcp\nremote %s %d\n", n.IP, e.Port)
 	t.resetWork()
 	var cmd *exec.Cmd
-	var done chan error
+	var done <-chan error
 	defer func() {
 		progress("cleanup")
 		if cmd != nil && cmd.Process != nil {
@@ -194,18 +194,15 @@ func (s *SstpManager) probeEndpoint(ctx context.Context, n Node, e SstpEndpoint,
 	command := []string{"netns", "exec", t.nsName(), "unshare", "--mount", "--propagation", "private", "--", "/bin/sh", filepath.Join(dir, t.nsName()+".launch"), dir, sstpc, e.Host, t.nsName(), net.JoinHostPort(n.IP, strconv.Itoa(e.Port))}
 	cmd = exec.Command("ip", command...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Pdeathsig: syscall.SIGKILL}
-	guardVPNProcess(cmd)
 	logFile, err := os.OpenFile(filepath.Join(dir, "sstp.log"), os.O_CREATE|os.O_WRONLY, 0600)
 	if err != nil {
 		return r
 	}
 	defer logFile.Close()
 	cmd.Stdout, cmd.Stderr = logFile, logFile
-	if err = cmd.Start(); err != nil {
+	if done, err = startVPNProcess(cmd); err != nil {
 		return r
 	}
-	done = make(chan error, 1)
-	go func() { done <- cmd.Wait() }()
 	progress("sstp_connecting")
 	for {
 		if ctx.Err() != nil {

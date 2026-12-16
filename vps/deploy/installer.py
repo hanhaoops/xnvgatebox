@@ -97,7 +97,7 @@ def checked_archive(archive, destination, expected_version=''):
             names.add(m.name)
         files = {m.name: t.extractfile(m).read() for m in members if m.isfile()}
         required = {'package-sha256.json','BUILD.json','VERSION','bin/xnvgatebox-manager','bin/xray',
-                    'deploy/installer.py','deploy/xnvgatebox','scripts/toolbox.py','config/settings.json'}
+                    'deploy/installer.py','deploy/xnvgatebox','deploy/python','scripts/toolbox.py','config/settings.json'}
         if not required.issubset(files): raise ValueError('package_incomplete')
         sums = json.loads(files['package-sha256.json'])
         if set(sums) != set(files) - {'package-sha256.json'}:

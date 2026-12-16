@@ -3,8 +3,11 @@ package main
 import (
 	"fmt"
 	"os/exec"
+	"runtime"
 	"strings"
 	"syscall"
+
+	"golang.org/x/sys/unix"
 )
 
 // The VPN leader becomes PID 1 in a private PID namespace. When its parent
@@ -16,6 +19,30 @@ func guardVPNProcess(cmd *exec.Cmd) {
 	}
 	cmd.SysProcAttr.Cloneflags |= syscall.CLONE_NEWPID
 	cmd.SysProcAttr.Pdeathsig = syscall.SIGKILL
+}
+
+// Linux PDEATHSIG belongs to the creating thread. Keep that thread alive until
+// Wait completes, so normal Go thread retirement cannot terminate a healthy VPN.
+func startVPNProcess(cmd *exec.Cmd) (<-chan error, error) {
+	started := make(chan error, 1)
+	finished := make(chan error, 1)
+	go func() {
+		runtime.LockOSThread()
+		if mainNetns != nil {
+			if err := unix.Setns(int(mainNetns.Fd()), unix.CLONE_NEWNET); err != nil {
+				started <- err
+				close(finished)
+				return // End this locked thread; never return an unknown namespace to Go.
+			}
+		}
+		defer runtime.UnlockOSThread()
+		guardVPNProcess(cmd)
+		err := cmd.Start()
+		started <- err
+		if err == nil { finished <- cmd.Wait() }
+		close(finished)
+	}()
+	return finished, <-started
 }
 
 func openvpnCipherOptions(version string) ([]string, error) {

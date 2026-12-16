@@ -290,13 +290,11 @@ func (t *Tunnel) startOpenVPN(dir string) error {
 	}
 	args = append(args, ciphers...)
 	cmd := exec.CommandContext(ctx, "ip", args...)
-	guardVPNProcess(cmd)
-	if err := cmdStart(cmd); err != nil {
+	exited, err := startVPNProcess(cmd)
+	if err != nil {
 		return fmt.Errorf("启动 openvpn 失败: %w", err)
 	}
 	t.ovpn = cmd
-	exited := make(chan struct{})
-	go func() { _ = cmd.Wait(); close(exited) }()
 
 	// openvpn 建好 tun0 前 SOCKS5 无法正常出网，这里等它就绪
 	deadline := time.Now().Add(40 * time.Second)
