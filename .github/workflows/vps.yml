@@ -35,7 +35,7 @@ jobs:
       - run: python scripts/install_xray.py
       - run: python scripts/install_mihomo_test.py
       - run: |
-          go test -c -o /tmp/xnvgatebox-tests
+          CGO_ENABLED=0 go test -c -o /tmp/xnvgatebox-tests
           sudo /tmp/xnvgatebox-tests -test.v
         working-directory: vps/fanout
       - name: Check diagnostic concurrency for races
