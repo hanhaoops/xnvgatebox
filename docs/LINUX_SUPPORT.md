@@ -33,7 +33,7 @@ RPM 创建上游所需的 `sstpc` 系统用户与组供连接后降权，已有�
 
 ## Debian 10 / 11
 
-旧版本的标准 Debian 条目会在保留原文件后切换到官方归档，避免镜像索引存在而安装包已迁走。只为相应归档条目设置 `check-valid-until=no`；包签名仍必须有效，不设置 `trusted=yes`，不覆盖第三方源。原文件旁的 `.xnvgatebox-before-archive` 是首次备份，卸载不还原已经失效的软件源。
+旧版本的标准 Debian 条目会在保留原文件后切换到官方归档，避免镜像索引存在而安装包已迁走。只为相应归档条目设置 `check-valid-until=no`；包签名仍必须有效，不设置 `trusted=yes`，不覆盖第三方源。原文件旁的 `.xnvgatebox-before-archive.save` 是首次备份，卸载不还原已经失效的软件源。
 
 Debian 10 系统 Python 低于 3.9 时，安装固定校验的 CPython 3.12.16 到 `/usr/local/lib/xnvgatebox-python/`，单线程编译以控制资源占用，不替换系统解释器。控制台、来源构建、画像、安装更新和命令行统一选择该解释器；项目卸载删除已确认归属的专用运行时。它作为独立基础依赖保留于程序回滚之外，不必每次更新重编译。
 

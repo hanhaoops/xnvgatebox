@@ -62,7 +62,7 @@ repair_debian_archive() {
       {print}
     ' "$source" > "$replacement"
     if ! cmp -s "$source" "$replacement"; then
-      [[ -e $source.xnvgatebox-before-archive ]] || cp -p "$source" "$source.xnvgatebox-before-archive"
+      [[ -e $source.xnvgatebox-before-archive.save ]] || cp -p "$source" "$source.xnvgatebox-before-archive.save"
       chmod --reference="$source" "$replacement"
       cat "$replacement" > "$source"
       echo '已将失效的标准 Debian 来源切换到官方签名归档，原配置已备份。'
@@ -71,9 +71,11 @@ repair_debian_archive() {
 }
 
 apt_refresh() {
+  [[ ${xnv_apt_refreshed:-0} != 1 ]] || return 0
   # Retired mirrors can serve valid indexes whose .debs have already moved.
   if [[ $ID == debian && ( $VERSION_ID == 10 || $VERSION_ID == 11 ) ]]; then repair_debian_archive; fi
-  apt-get -o APT::Update::Error-Mode=any update
+  apt-get -o APT::Update::Error-Mode=any update || return
+  xnv_apt_refreshed=1
 }
 
 prepare_legacy_python() {
@@ -88,6 +90,7 @@ prepare_legacy_python() {
   [[ ! -L $prefix && ! -L $runtime/bin ]] || { echo '专用 Python 路径为符号链接，保留现场'; exit 1; }
   if [[ ! -x $prefix/bin/python3.12 ]]; then
     echo '为 Debian 10 构建项目专用 Python（单线程；保留系统 Python）…'
+    apt_refresh
     DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y build-essential libssl-dev zlib1g-dev libffi-dev libbz2-dev liblzma-dev libsqlite3-dev libreadline-dev libncursesw5-dev uuid-dev xz-utils
     curl -fLsS --retry 3 --connect-timeout 15 --max-time 180 "https://www.python.org/ftp/python/$version/Python-$version.tar.xz" -o "$task_tmp/python.tar.xz"
     printf '%s  %s\n' b5796915dc45ff745cfb4e990a7e7c93d6f546328a102ce31448d69ebc37575c "$task_tmp/python.tar.xz" | sha256sum -c -
@@ -131,8 +134,9 @@ prepare_legacy_sstp() {
   if [[ $ppp_version == 2.4.7 && ! -f /usr/include/pppd/mppe.h ]]; then
     curl -fLsS --retry 3 --connect-timeout 15 --max-time 120 https://archive.debian.org/debian/pool/main/p/ppp/ppp_2.4.7.orig.tar.gz -o "$task_tmp/ppp-source.tar.gz"
     printf '%s  %s\n' 02e0a3dd3e4799e33103f70ec7df75348c8540966ee7c948e4ed8a42bbccfb30 "$task_tmp/ppp-source.tar.gz" | sha256sum -c -
-    mkdir -p "$task_tmp/ppp-headers"
+    mkdir -p "$task_tmp/ppp-headers/pppd"
     tar -xOf "$task_tmp/ppp-source.tar.gz" ppp-2.4.7/pppd/mppe.h > "$task_tmp/ppp-headers/mppe.h"
+    cp "$task_tmp/ppp-headers/mppe.h" "$task_tmp/ppp-headers/pppd/mppe.h"
   fi
   (
     cd "$task_tmp/sstp-client-1.0.21"
