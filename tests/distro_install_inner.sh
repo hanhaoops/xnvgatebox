@@ -58,6 +58,11 @@ if command -v rpm >/dev/null; then
   timeout 10 pppd plugin "$(rpm --eval '%{_libdir}')/pppd/$ppp_version/sstp-pppd-plugin.so" dryrun noauth notty >/tmp/ppp.log 2>&1 || { cat /tmp/ppp.log; exit 1; }
 fi
 if dpkg-query -W xnvgatebox-sstp-client >/dev/null 2>&1; then
+  if [[ -f /run/xnv-ci-vm ]]; then
+    grep '^CONFIG_PPP=' "/boot/config-$(uname -r)"
+    modprobe ppp_generic
+    test -c /dev/ppp
+  fi
   getent passwd sstpc >/dev/null
   sstpc --version
   ppp_version=$(pppd --version 2>&1 | awk '/pppd version/{print $3}')

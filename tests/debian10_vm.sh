@@ -13,8 +13,9 @@ cleanup() {
 }
 trap cleanup EXIT
 touch "$task_vm/failed"
-curl -fLsS --retry 3 --connect-timeout 15 --max-time 300 https://cloud.debian.org/images/cloud/buster/20240703-1797/debian-10-genericcloud-amd64-20240703-1797.qcow2 -o "$task_vm/base.qcow2"
-printf '%s  %s\n' 416bca009f83884ceab49bf8ad944c9fe0091ac90cf80856fcb5d2a8300a949b3f19573b27c34d3e6d44224e716c122c4b884071d1f1634c5ce52c4dc109c5d1 "$task_vm/base.qcow2" | sha512sum -c -
+# The generic image retains PPP modules; genericcloud omits CONFIG_PPP.
+curl -fLsS --retry 3 --connect-timeout 15 --max-time 300 https://cloud.debian.org/images/cloud/buster/20240703-1797/debian-10-generic-amd64-20240703-1797.qcow2 -o "$task_vm/base.qcow2"
+printf '%s  %s\n' ac867aab704995ccd68527be34af4c5c55ad72bff0920fb566fe2bfcf70de2062f88478ef6c0dd6daf7ab38032fa2d3278e87d6b7a0c4349a4e2178aa937e382 "$task_vm/base.qcow2" | sha512sum -c -
 ssh-keygen -q -t ed25519 -N '' -f "$task_vm/key"
 cat > "$task_vm/user-data" <<EOF
 #cloud-config
