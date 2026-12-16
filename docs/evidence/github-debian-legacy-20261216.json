@@ -1,0 +1,123 @@
+{
+  "date": "2026-12-16",
+  "scope": "Debian 10/11 Linux amd64 installation/update/uninstall; CentOS 7/8 excluded",
+  "pull_request": "https://github.com/hanhaoops/xnvgatebox/pull/21",
+  "candidate": {
+    "databaseId": 49702210572,
+    "headSha": "f5df0ba0c5020fdd42a78ed2bbb291160d849fe0",
+    "conclusion": "success",
+    "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/49702210572"
+  },
+  "jobs": [
+    {
+      "name": "vps",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/49702210572/job/153102035430"
+    },
+    {
+      "name": "Debian 10 native Linux 4.19",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/49702210572/job/153102447597"
+    },
+    {
+      "name": "Install ubuntu:22.04",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/49702210572/job/153102447634"
+    },
+    {
+      "name": "Install quay.io/centos/centos:stream10",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/49702210572/job/153102447667"
+    },
+    {
+      "name": "Install debian:13",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/49702210572/job/153102447670"
+    },
+    {
+      "name": "Install ubuntu:24.04",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/49702210572/job/153102447677"
+    },
+    {
+      "name": "Install debian:11",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/49702210572/job/153102447696"
+    },
+    {
+      "name": "Install quay.io/centos/centos:stream9",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/49702210572/job/153102447705"
+    },
+    {
+      "name": "Install debian:12",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/49702210572/job/153102447707"
+    },
+    {
+      "name": "Install debian:10",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/49702210572/job/153102447776"
+    },
+    {
+      "name": "mirror-source",
+      "conclusion": "skipped",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/49702210572/job/153102450588"
+    }
+  ],
+  "native_kernel": {
+    "version": "4.19.0-27-amd64",
+    "pidfd_open": "ENOSYS",
+    "image": "debian-10-generic-amd64-20240703-1797.qcow2",
+    "sha512": "ac867aab704995ccd68527be34af4c5c55ad72bff0920fb566fe2bfcf70de2062f88478ef6c0dd6daf7ab38032fa2d3278e87d6b7a0c4349a4e2178aa937e382",
+    "resources": "2 vCPU / 2 GiB, not a 1 GiB benchmark"
+  },
+  "checks": [
+    "system Python path and major/minor preserved",
+    "private Python built only on Debian 10 and reused on update",
+    "source outage does not block installation or update",
+    "authenticated management and actual VLESS/REALITY subscription HTTPS before and after update",
+    "untrusted HTTPS fixture certificate rejected; independently trusted source recovered",
+    "16 synthetic candidate exits allocated without manual target submission; no positive VPN Gate claim",
+    "explicit zero and direct disabled preserved",
+    "old systemd transient updater service properties accepted",
+    "TUN and namespace/iptables isolation",
+    "SSTP native DEB and matching PPP plugin load",
+    "manager SIGKILL kills demoted multi-generation descendants with and without SSTP process group; unrelated process survives",
+    "project uninstall removes owned Python and leaves system Python/shared dependencies"
+  ],
+  "earlier_failures": [
+    {
+      "run": 49695161507,
+      "reason": "retired mirror indexes with missing packages; missing PPP mppe.h; overly strict test of system Python patch update"
+    },
+    {
+      "run": 49695926146,
+      "reason": "native DEB control directory permissions and second PPP include path"
+    },
+    {
+      "run": 49696790805,
+      "reason": "controlled TLS fixture issuer and dynamic test binary glibc mismatch"
+    },
+    {
+      "run": 49697431826,
+      "reason": "old OpenSSL fixture certificate validation"
+    },
+    {
+      "run": 49699044085,
+      "reason": "OpenVPN 2.4 usage exit status and VM test working directory"
+    },
+    {
+      "run": 49701245512,
+      "reason": "genericcloud kernel lacks PPP; eight containers passed; native direct HTTPS and parent-death tests passed before missing PPP"
+    }
+  ],
+  "limits": [
+    "No user VPS access or deployment",
+    "No real VPN Gate positive tunnel acceptance in this round",
+    "CentOS standalone SELinux/firewalld unchanged and unverified",
+    "No claim that compatibility restores security maintenance of retired OS releases",
+    "No Cloudflare or 3x-ui changes",
+    "unknown never verified residential"
+  ]
+}
