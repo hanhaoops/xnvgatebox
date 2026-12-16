@@ -267,7 +267,14 @@ func (t *Tunnel) startOpenVPN(dir string) error {
 
 	logPath := filepath.Join(dir, ns+".log")
 	ctx := t.workContext()
-	cmd := exec.CommandContext(ctx, "ip", "netns", "exec", ns, "openvpn",
+	versionCtx, cancelVersion := context.WithTimeout(ctx, 5*time.Second)
+	version, versionErr := cmdOutput(exec.CommandContext(versionCtx, "openvpn", "--version"))
+	cancelVersion()
+	ciphers, err := openvpnVersionResult(version, versionErr)
+	if err != nil {
+		return err
+	}
+	args := []string{"netns", "exec", ns, "openvpn",
 		"--config", cfgPath,
 		"--auth-user-pass", authPath,
 		"--auth-nocache",
@@ -275,16 +282,16 @@ func (t *Tunnel) startOpenVPN(dir string) error {
 		"--connect-retry-max", "2",
 		"--connect-timeout", "20",
 		"--tls-timeout", "10",
-		"--data-ciphers", "AES-128-CBC:AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305",
 		"--verb", "3",
 		"--log", logPath,
-	)
-	if err := cmdStart(cmd); err != nil {
+	}
+	args = append(args, ciphers...)
+	cmd := exec.CommandContext(ctx, "ip", args...)
+	exited, err := startVPNProcess(cmd)
+	if err != nil {
 		return fmt.Errorf("启动 openvpn 失败: %w", err)
 	}
 	t.ovpn = cmd
-	exited := make(chan struct{})
-	go func() { _ = cmd.Wait(); close(exited) }()
 
 	// openvpn 建好 tun0 前 SOCKS5 无法正常出网，这里等它就绪
 	deadline := time.Now().Add(40 * time.Second)

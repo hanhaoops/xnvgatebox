@@ -497,7 +497,7 @@ func (c *Console) startPoolRefresh(scheduled bool) (<-chan struct{}, error) {
 		pool:=envOr("FANOUT_VALIDATED_POOL_FILE","/var/lib/xnvgatebox/pool/node_pool.json")
 		args:=[]string{envOr("FANOUT_TOOLBOX_SCRIPT","/usr/local/lib/xnvgatebox/scripts/toolbox.py"),"--config",envOr("FANOUT_POOL_CONFIG","/etc/xnvgatebox/pool.json"),"pool","--output",filepath.Dir(pool),"--schedule-dir",c.m.workDir}
 		if scheduled { args=append(args,"--scheduled") }
-		cmd:=exec.CommandContext(ctx,"python3",args...)
+		cmd:=exec.CommandContext(ctx,pythonCommand(),args...)
 		var stderr,stdout poolRefreshErrorBuffer
 		cmd.Stderr,cmd.Stdout=&stderr,&stdout
 		err:=cmdRun(cmd);cause:=poolRefreshCause(ctx,err,string(stderr.data))

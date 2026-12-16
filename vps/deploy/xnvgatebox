@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
+xnv_python=python3
+[[ ! -x /usr/local/lib/xnvgatebox-python/bin/python3 ]] || xnv_python=/usr/local/lib/xnvgatebox-python/bin/python3
 case "${1:-status}" in
   install|update) shift; exec bash /usr/local/lib/xnvgatebox/install.sh --mode vps "$@" ;;
-  uninstall) shift; exec python3 /usr/local/lib/xnvgatebox/deploy/uninstall.py "$@" ;;
+  uninstall) shift; exec "$xnv_python" /usr/local/lib/xnvgatebox/deploy/uninstall.py "$@" ;;
   version) exec /usr/local/bin/xnvgatebox-fanout -version ;;
   check-update)
-    python3 - <<'PY'
+    "$xnv_python" - <<'PY'
 import pathlib,json,urllib.request
 current=pathlib.Path('/usr/local/lib/xnvgatebox/VERSION').read_text().strip()
 try:
@@ -15,12 +17,12 @@ try:
 except (OSError,ValueError,KeyError):raise SystemExit('检查更新失败，请稍后重试')
 PY
     ;;
-  update-status) exec python3 /usr/local/lib/xnvgatebox/deploy/installer.py status ;;
+  update-status) exec "$xnv_python" /usr/local/lib/xnvgatebox/deploy/installer.py status ;;
   status) systemctl --no-pager status xnvgatebox-fanout.service xnvgatebox-pool.timer ;;
-  refresh) exec python3 /usr/local/lib/xnvgatebox/scripts/toolbox.py --config /etc/xnvgatebox/pool.json pool --output /var/lib/xnvgatebox/pool --schedule-dir /var/lib/xnvgatebox/fanout ;;
+  refresh) exec "$xnv_python" /usr/local/lib/xnvgatebox/scripts/toolbox.py --config /etc/xnvgatebox/pool.json pool --output /var/lib/xnvgatebox/pool --schedule-dir /var/lib/xnvgatebox/fanout ;;
   restart) systemctl restart xnvgatebox-fanout.service ;;
   access)
-    python3 - <<'PY'
+    "$xnv_python" - <<'PY'
 import pathlib,json,http.client,urllib.parse
 p=pathlib.Path('/var/lib/xnvgatebox/fanout');s=json.loads((p/'settings.json').read_text());base='/'+(p/'basepath').read_text().strip().strip('/');password=(p/'password').read_text().strip()
 listen=s.get('listen_addr') or '0.0.0.0';host='127.0.0.1' if listen in ('0.0.0.0','all','::') else listen

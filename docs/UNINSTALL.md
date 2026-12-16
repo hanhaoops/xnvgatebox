@@ -23,18 +23,20 @@ v0.8.0 可能在正常停止服务后执行多余的 `systemctl reset-failed`，
 v0.7.0 及更早版本没有该命令。可以直接下载固定版本、独立运行的卸载工具，无需先升级或启动代理：
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/hanhaoops/xnvgatebox/v0.8.1/vps/deploy/uninstall.py -o /tmp/xnvgatebox-uninstall.py
+curl -fsSL https://raw.githubusercontent.com/hanhaoops/xnvgatebox/v0.10.0/vps/deploy/uninstall.py -o /tmp/xnvgatebox-uninstall.py
 python3 /tmp/xnvgatebox-uninstall.py --dry-run --purge --legacy
 python3 /tmp/xnvgatebox-uninstall.py --purge --legacy
 ```
 
-临时下载文件可以在完成后自行删除。重新安装使用 [安装命令](../README.md#debian-12-安装)，会生成新的管理身份和订阅；旧客户端订阅需替换。使用旧备份恢复属于迁移，不能算全新安装验收。
+临时下载文件可以在完成后自行删除。独立卸载器可使用 Debian 10 原有的 Python 3.7。重新安装使用 [安装命令](../README.md#安装)，会生成新的管理身份和订阅；旧客户端订阅需替换。使用旧备份恢复属于迁移，不能算全新安装验收。
 
 ## 清理和保留的边界
 
 清理标准 systemd 安装的三个单元、程序与两个命令、环境配置、项目数据和部署状态。网络清理同时核对实例名称、持久网段、出口/检测资源记录和实际地址；按具体规则删除 NAT 和转发项、namespace、veth 及其专用 DNS 目录，不刷新全局防火墙。
 
-3x-ui、其他实例、其他 namespace/接口/规则、系统共享依赖（包括 CentOS 上本机构建的 `xnvgatebox-sstp-client` RPM）、全局 IP 转发设置及系统日志保留。部署协调锁由系统管理，保留到系统清理，避免卸载与安装间的竞争。旧版安装没有记录修改前的全局 IP 转发值，因此不猜测原值。许可证和上游来源说明继续保留在源码中；过时的独立安装脚本、f 菜单及服务示例已从当前仓库移除。
+Debian 10 由项目创建且标记归属的专用 Python 随项目删除，系统 Python 保留；归属标记不匹配时拒绝删除。
+
+3x-ui、其他实例、其他 namespace/接口/规则、系统共享依赖（包括本机构建的 `xnvgatebox-sstp-client` RPM 或 DEB）、全局 IP 转发设置及系统日志保留。部署协调锁由系统管理，保留到系统清理，避免卸载与安装间的竞争。旧版安装没有记录修改前的全局 IP 转发值，因此不猜测原值。许可证和上游来源说明继续保留在源码中；过时的独立安装脚本、f 菜单及服务示例已从当前仓库移除。
 
 安装/更新共用部署锁。未完成部署、活动更新、实例仍运行、服务停止失败、符号链接/挂载点、网段冲突或缺少归属证据时中止，不能报告卸载成功。中止可能已停止部分本项目服务；核对原因后可用独立工具重试。文件删除阶段失败时也如实报未完成，不承诺自动回滚删除的数据。
 

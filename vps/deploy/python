@@ -1,0 +1,6 @@
+#!/bin/sh
+# Project runtime only; never replace /usr/bin/python3 or alter global PATH.
+if [ -x /usr/local/lib/xnvgatebox-python/bin/python3 ]; then
+  exec /usr/local/lib/xnvgatebox-python/bin/python3 "$@"
+fi
+exec /usr/bin/python3 "$@"

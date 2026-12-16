@@ -13,7 +13,7 @@ from vpngate_toolbox.vps_acceptance import parse_subscription
 from vpngate_toolbox.full_chain import XraySession
 from vpngate_toolbox.common import get_bytes
 
-assert Path('/.dockerenv').exists()
+assert Path('/.dockerenv').exists() or Path('/run/xnv-ci-vm').exists()
 p = Path('/var/lib/xnvgatebox/fanout')
 settings = json.loads((p/'settings.json').read_text())
 base = '/' + (p/'basepath').read_text().strip().strip('/')

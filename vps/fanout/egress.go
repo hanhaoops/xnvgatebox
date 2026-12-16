@@ -71,7 +71,7 @@ func lookupOpenVPNEgressContext(parent context.Context, workDir, ip string) Egre
 func lookupOpenVPNEgressContextWith(parent context.Context, workDir, ip string, run func(*exec.Cmd) ([]byte, error)) EgressProfile {
 	ctx, cancel := context.WithTimeout(parent, 40*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "python3",
+	cmd := exec.CommandContext(ctx, pythonCommand(),
 		envOr("FANOUT_TOOLBOX_SCRIPT", "/usr/local/lib/xnvgatebox/scripts/toolbox.py"),
 		"--config", envOr("FANOUT_POOL_CONFIG", "/etc/xnvgatebox/pool.json"),
 		"--env-file", envOr("FANOUT_INTELLIGENCE_ENV_FILE", "/etc/xnvgatebox/intelligence.env"),

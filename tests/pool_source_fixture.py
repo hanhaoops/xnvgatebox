@@ -7,14 +7,26 @@ from pathlib import Path
 import ssl
 import subprocess
 
-assert Path('/.dockerenv').exists()
+assert Path('/.dockerenv').exists() or Path('/run/xnv-ci-vm').exists()
 root = Path('/tmp/xnv-ci-source')
 root.mkdir(mode=0o700, exist_ok=True)
+(root/'ca.cnf').write_text('[req]\nprompt=no\ndistinguished_name=dn\nx509_extensions=ca\n[dn]\nCN=xnvgatebox disposable source CA\n[ca]\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid:always,issuer\n')
 subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
-                '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1',
-                '-addext', 'basicConstraints=critical,CA:TRUE',
-                '-keyout', str(root/'key.pem'), '-out', str(root/'cert.pem')],
+                '-config',str(root/'ca.cnf'),
+                '-keyout', str(root/'ca-key.pem'), '-out', str(root/'cert.pem')],
                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+(root/'ca-key.pem').chmod(0o600)
+subprocess.run(['openssl','req','-new','-newkey','rsa:2048','-nodes',
+                '-config',str(root/'ca.cnf'),
+                '-subj','/CN=127.0.0.1','-keyout',str(root/'key.pem'),'-out',str(root/'server.csr')],
+               check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+(root/'server.ext').write_text('basicConstraints=critical,CA:FALSE\nsubjectAltName=IP:127.0.0.1\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid,issuer\n')
+subprocess.run(['openssl','x509','-req','-in',str(root/'server.csr'),'-CA',str(root/'cert.pem'),
+                '-CAkey',str(root/'ca-key.pem'),'-CAcreateserial','-days','1',
+                '-extfile',str(root/'server.ext'),'-out',str(root/'server.pem')],
+               check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+subprocess.run(['openssl','verify','-CAfile',str(root/'cert.pem'),str(root/'server.pem')],
+               check=True)
 (root/'key.pem').chmod(0o600)
 csv_body = io.StringIO()
 csv_body.write('*vpn_servers\n')
@@ -38,7 +50,7 @@ class Handler(BaseHTTPRequestHandler):
 
 server = HTTPServer(('127.0.0.1', 0), Handler)
 context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-context.load_cert_chain(root/'cert.pem', root/'key.pem')
+context.load_cert_chain(root/'server.pem', root/'key.pem')
 server.socket = context.wrap_socket(server.socket, server_side=True)
 (root/'port').write_text(str(server.server_port))
 server.serve_forever()

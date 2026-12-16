@@ -97,7 +97,7 @@ def checked_archive(archive, destination, expected_version=''):
             names.add(m.name)
         files = {m.name: t.extractfile(m).read() for m in members if m.isfile()}
         required = {'package-sha256.json','BUILD.json','VERSION','bin/xnvgatebox-manager','bin/xray',
-                    'deploy/installer.py','deploy/xnvgatebox','scripts/toolbox.py','config/settings.json'}
+                    'deploy/installer.py','deploy/xnvgatebox','deploy/python','scripts/toolbox.py','config/settings.json'}
         if not required.issubset(files): raise ValueError('package_incomplete')
         sums = json.loads(files['package-sha256.json'])
         if set(sums) != set(files) - {'package-sha256.json'}:
@@ -216,7 +216,7 @@ class Installer:
         if not config.exists():config=self.stage/'config/settings.json'
         # Validate local settings with the new package, without requesting any
         # upstream. Candidate refresh belongs to the console/timer, not deploy.
-        self.r.run(['python3','-c',
+        self.r.run([sys.executable,'-c',
             'import sys;from pathlib import Path;sys.path.insert(0,sys.argv[1]);'
             'from vpngate_toolbox.config import load_settings;load_settings(Path(sys.argv[2]))',
             self.stage/'src',config],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
