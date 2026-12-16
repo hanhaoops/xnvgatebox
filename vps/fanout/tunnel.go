@@ -270,10 +270,7 @@ func (t *Tunnel) startOpenVPN(dir string) error {
 	versionCtx, cancelVersion := context.WithTimeout(ctx, 5*time.Second)
 	version, versionErr := cmdOutput(exec.CommandContext(versionCtx, "openvpn", "--version"))
 	cancelVersion()
-	if versionErr != nil {
-		return fmt.Errorf("无法检查 OpenVPN 版本")
-	}
-	ciphers, err := openvpnCipherOptions(string(version))
+	ciphers, err := openvpnVersionResult(version, versionErr)
 	if err != nil {
 		return err
 	}

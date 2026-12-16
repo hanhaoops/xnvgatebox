@@ -31,12 +31,15 @@ if [[ -n $system_python_version ]]; then
   [[ $(readlink -f /usr/bin/python3) == "$system_python" && $(python3 -c 'import sys;print(sys.version_info[:2])') == "$system_python_version" ]] || { echo 'System Python selection was overwritten'; exit 1; }
 fi
 if [[ -x /tmp/xnvgatebox-tests && -f /run/xnv-ci-vm ]]; then
-  /tmp/xnvgatebox-tests -test.v -test.run='^Test(LegacyVPNGuard|OpenVPN)' -test.timeout=60s
+  (cd /src/vps/fanout && /tmp/xnvgatebox-tests -test.v -test.run='^Test(LegacyVPNGuard|OpenVPN)' -test.timeout=60s)
 fi
 grep -q '先完成后台安装' /tmp/install.log
 test ! -e /var/lib/xnvgatebox/pool/node_pool.json
 systemctl is-active --quiet xnvgatebox-fanout.service
 systemctl is-enabled --quiet xnvgatebox-pool.timer
+# Exercise the transient-service features used by the online updater on old
+# systemd as well, without downloading another release or exposing credentials.
+systemd-run --unit=xnv-ci-python --wait --collect --quiet --property=Type=exec --property=UMask=0077 --property=RuntimeMaxSec=900 --property=StandardOutput=append:/tmp/xnv-ci-python.log --property=StandardError=inherit -- "$xnv_python" -c 'import sys; assert sys.version_info >= (3,9)'
 "$xnv_python" /src/tests/distro_verify.py save
 ip netns add xnv-ci
 ip netns exec xnv-ci ip link set lo up

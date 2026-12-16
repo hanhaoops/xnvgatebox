@@ -11,12 +11,14 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// The VPN leader becomes PID 1 in a private PID namespace. When its parent
-// dies, Linux kills that leader and all descendants, including PPP hooks.
+// A privileged supervisor becomes PID 1 in a private PID namespace. When its
+// parent dies, Linux kills that supervisor and all descendants, including PPP hooks.
 // This works on pre-pidfd kernels without signalling a recycled host PID.
 func guardVPNProcess(cmd *exec.Cmd) error {
 	executable, err := os.Executable()
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 	path, args := cmd.Path, append([]string(nil), cmd.Args[1:]...)
 	cmd.Path = executable
 	cmd.Args = append([]string{executable, "--vpn-namespace-init", path}, args...)
@@ -31,12 +33,18 @@ func guardVPNProcess(cmd *exec.Cmd) error {
 // Keep namespace init privileged: sstpc/pppd may change UID, which clears their
 // own PDEATHSIG. The supervisor keeps the parent-death contract for the tree.
 func init() {
-	if len(os.Args)<2 || os.Args[1]!="--vpn-namespace-init" { return }
-	if os.Getpid()!=1 || os.Geteuid()!=0 || len(os.Args)<3 { os.Exit(125) }
-	child:=exec.Command(os.Args[2],os.Args[3:]...)
-	child.Stdin,child.Stdout,child.Stderr=os.Stdin,os.Stdout,os.Stderr
-	if err:=child.Run();err!=nil {
-		if status,ok:=err.(*exec.ExitError);ok && status.ExitCode()>0 { os.Exit(status.ExitCode()) }
+	if len(os.Args) < 2 || os.Args[1] != "--vpn-namespace-init" {
+		return
+	}
+	if os.Getpid() != 1 || os.Geteuid() != 0 || len(os.Args) < 3 {
+		os.Exit(125)
+	}
+	child := exec.Command(os.Args[2], os.Args[3:]...)
+	child.Stdin, child.Stdout, child.Stderr = os.Stdin, os.Stdout, os.Stderr
+	if err := child.Run(); err != nil {
+		if status, ok := err.(*exec.ExitError); ok && status.ExitCode() > 0 {
+			os.Exit(status.ExitCode())
+		}
 		os.Exit(125)
 	}
 	os.Exit(0)
@@ -58,9 +66,13 @@ func startVPNProcess(cmd *exec.Cmd) (<-chan error, error) {
 		}
 		defer runtime.UnlockOSThread()
 		err := guardVPNProcess(cmd)
-		if err == nil { err = cmd.Start() }
+		if err == nil {
+			err = cmd.Start()
+		}
 		started <- err
-		if err == nil { finished <- cmd.Wait() }
+		if err == nil {
+			finished <- cmd.Wait()
+		}
 		close(finished)
 	}()
 	return finished, <-started
@@ -79,4 +91,20 @@ func openvpnCipherOptions(version string) ([]string, error) {
 		return []string{"--cipher", "AES-128-CBC", "--ncp-ciphers", "AES-256-GCM:AES-128-GCM"}, nil
 	}
 	return []string{"--cipher", "AES-128-CBC", "--data-ciphers", "AES-128-CBC:AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305"}, nil
+}
+
+// OpenVPN 2.4 prints valid --version output but exits with its usage status (1).
+// Accept that documented legacy result only after parsing a supported version.
+func openvpnVersionResult(version []byte, commandErr error) ([]string, error) {
+	args, err := openvpnCipherOptions(string(version))
+	if err != nil {
+		return nil, err
+	}
+	if commandErr != nil {
+		status, ok := commandErr.(*exec.ExitError)
+		if !ok || status.ExitCode() != 1 || args[2] != "--ncp-ciphers" {
+			return nil, fmt.Errorf("无法检查 OpenVPN 版本")
+		}
+	}
+	return args, nil
 }
