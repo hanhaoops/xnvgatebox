@@ -119,5 +119,96 @@
     "No claim that compatibility restores security maintenance of retired OS releases",
     "No Cloudflare or 3x-ui changes",
     "unknown never verified residential"
+  ],
+  "formal": {
+    "databaseId": 49703426588,
+    "headSha": "12548b4748b07e291a7e56055f69abce64278b8a",
+    "conclusion": "success",
+    "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/49703426588"
+  },
+  "formal_jobs": [
+    {
+      "name": "vps",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/49703426588/job/153106103087"
+    },
+    {
+      "name": "Install ubuntu:24.04",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/49703426588/job/153106500759"
+    },
+    {
+      "name": "Install debian:12",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/49703426588/job/153106500791"
+    },
+    {
+      "name": "Debian 10 native Linux 4.19",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/49703426588/job/153106500801"
+    },
+    {
+      "name": "Install quay.io/centos/centos:stream9",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/49703426588/job/153106500826"
+    },
+    {
+      "name": "Install debian:13",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/49703426588/job/153106500829"
+    },
+    {
+      "name": "Install ubuntu:22.04",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/49703426588/job/153106500847"
+    },
+    {
+      "name": "Install debian:10",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/49703426588/job/153106500872"
+    },
+    {
+      "name": "Install debian:11",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/49703426588/job/153106500881"
+    },
+    {
+      "name": "Install quay.io/centos/centos:stream10",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/49703426588/job/153106500922"
+    },
+    {
+      "name": "mirror-source",
+      "conclusion": "skipped",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/49703426588/job/153106503670"
+    }
+  ],
+  "publish": {
+    "conclusion": "success",
+    "databaseId": 49745172096,
+    "headSha": "12548b4748b07e291a7e56055f69abce64278b8a",
+    "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/49745172096"
+  },
+  "release_verification": {
+    "release": "v0.10.0",
+    "source": "12548b4748b07e291a7e56055f69abce64278b8a",
+    "sha256": "37d6a7ed2a6b0abe38dba0ab78bcd20ebe9c1c5230667e1489f9528176af3709",
+    "files": 42,
+    "build": {
+      "git_head": "12548b4748b07e291a7e56055f69abce64278b8a",
+      "manager_origin": "built_from_source",
+      "source_dirty": false,
+      "source_snapshot_sha256": "d759c648436dd51a507a298f10830f07aaac1b4bedce26f2d93fcd34d45387b7",
+      "version": "v0.10.0",
+      "xray_version": "v26.3.27"
+    },
+    "anonymous_download": true,
+    "manifest_verified": true,
+    "source_snapshot_verified": true,
+    "tag_installer_verified": true,
+    "latest_verified": true
+  },
+  "verification_notes": [
+    "Initial local verifier incorrectly required executable mode for install.sh (tracked 0644 and invoked with bash). Verifier corrected; manager, Xray and Python launcher executable permissions verified. Release assets unchanged."
   ]
 }

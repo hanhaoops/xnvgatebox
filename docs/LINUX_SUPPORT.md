@@ -42,3 +42,5 @@ Debian 10 系统 Python 低于 3.9 时，安装固定校验的 CPython 3.12.16 �
 受管 OpenVPN/SSTP 使用 PID namespace 与父进程退出联动，并保持创建线程存活直到子进程退出，避免 Go 线程结束导致误停。新内核继续用 pidfd 核对旧残留；旧内核只清理已无进程的本实例资源，归属不明的残留仍拒绝处理。需要 TUN、network/PID/mount namespace。说明和验收见 [旧 Debian](DEBIAN_LEGACY.md)。
 
 SSTP 还需要内核 PPP 支持及 `/dev/ppp`。部分 Debian `cloud` 精简内核未编译 PPP，此时本机直出、第三方 SOCKS5 和具备 TUN 的 OpenVPN 仍可独立使用；需要 SSTP 时须自行准备包含 PPP 的内核，安装器不会自动更换内核或重启系统。
+
+系统包含 PPP 模块但尚未加载时，可先执行 `modprobe ppp_generic`，再检查 `ls -l /dev/ppp`；提示模块不存在时，创建空设备文件不能补上内核功能。

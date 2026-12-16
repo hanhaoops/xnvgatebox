@@ -2,6 +2,10 @@
 
 v0.10.0 安装与更新规范（2026-12-16）。固定版本统一安装命令见 [README](../README.md#安装)，自动选择 APT 或 DNF，并在安装后显示随机管理地址和密码。VPN Gate 来源暂不可用不再阻止安装；直出及第三方 SOCKS5 可由用户独立配置，VPN Gate 出口等待候选而不回落。用户可在候选页开启第三方镜像后备，清单获取及出口验证仍由自己的 VPS 完成，见 [来源说明](POOL_SOURCE_FALLBACK.md)。系统支持范围见 [系统兼容性](LINUX_SUPPORT.md)。卸载和旧版本独立工具见 [卸载说明](UNINSTALL.md)。
 
+## v0.10.0 Debian 10 / 11
+
+正式来源 `12548b4`，构建 [49703426588](https://github.com/hanhaoops/xnvgatebox/actions/runs/49703426588) 与发布 [49745172096](https://github.com/hanhaoops/xnvgatebox/actions/runs/49745172096) 均成功。八系统容器及原生 Debian 10／Linux 4.19 的完整安装、实际订阅 HTTPS、更新保留、来源恢复和卸载通过。公开包 SHA256 为 `37d6a7ed2a6b0abe38dba0ab78bcd20ebe9c1c5230667e1489f9528176af3709`，42 个成员、源码快照、匿名下载、固定标签安装器及 latest 已复核；见 [验收记录](evidence/github-debian-legacy-20261216.json)。本轮未部署用户 VPS，真实 VPN Gate 正向链路不在自动测试结论内。
+
 ## 运行要求
 
 统一安装、命令行更新、网页在线更新使用同一完整包，包含控制台、管理程序、内置 Xray 和候选池工具。
