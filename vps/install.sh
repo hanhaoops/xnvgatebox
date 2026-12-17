@@ -47,15 +47,20 @@ repair_debian_archive() {
       /^[ \t]*deb(-src)?[ \t]+/ {
         changed=0
         for (i=1;i<NF;i++) {
-          if ($i ~ /^https?:\/\/(deb|security|ftp)\.debian\.org(\/(debian|debian-security))?\/?$/ &&
+          if ($i ~ /^https?:\/\/(deb|security|ftp|archive)\.debian\.org(\/(debian|debian-security))?\/?$/ &&
               ($(i+1)==suite || $(i+1)==suite"/updates" || $(i+1)==suite"-security" || $(i+1)==suite"-updates" || $(i+1)==suite"-backports")) {
-            if ($i ~ /debian-security/ || $i ~ /:\/\/security\.debian\.org/) $i="https://archive.debian.org/debian-security"
+            old_url=$i; old_suite=$(i+1)
+            if ($i ~ /debian-security/ || $i ~ /:\/\/security\.debian\.org/) {
+              $i="https://archive.debian.org/debian-security"
+              if (suite=="bullseye" && $(i+1)=="bullseye/updates") $(i+1)="bullseye-security"
+            }
             else $i="https://archive.debian.org/debian"
-            changed=1
+            if ($i!=old_url || $(i+1)!=old_suite) changed=1
           }
         }
         if (changed) {
-          if ($0 ~ /\[/) sub(/\[/,"[check-valid-until=no ")
+          if ($0 ~ /check-valid-until=no/) { }
+          else if ($0 ~ /\[/) sub(/\[/,"[check-valid-until=no ")
           else sub(/deb(-src)?[ \t]+/,"&[check-valid-until=no] ")
         }
       }

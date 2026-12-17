@@ -10,6 +10,11 @@ run_install() {
     exit 1
   fi
 }
+# Reproduce Debian 11 vendor images with the pre-bullseye security suite name,
+# including retrying after v0.10.0 already migrated the URL to archive.debian.org.
+if [[ $(. /etc/os-release; printf '%s:%s' "$ID" "$VERSION_ID") == debian:11 ]]; then
+  printf '%s\n' 'deb [check-valid-until=no] https://archive.debian.org/debian-security bullseye/updates main' > /etc/apt/sources.list.d/xnv-security-regression.list
+fi
 # Deterministic upstream outage: a closed loopback HTTPS port, no TLS bypass or
 # public host modification. Keep it configured through install and update.
 mkdir -p /etc/xnvgatebox
@@ -26,6 +31,10 @@ system_python=$(readlink -f /usr/bin/python3 2>/dev/null || true)
 system_python_version=''
 [[ ! -f $system_python ]] || system_python_version=$(python3 -c 'import sys;print(sys.version_info[:2])')
 run_install
+if [[ -f /etc/apt/sources.list.d/xnv-security-regression.list ]]; then
+  grep -q 'debian-security bullseye-security main' /etc/apt/sources.list.d/xnv-security-regression.list
+  grep -q 'debian-security bullseye/updates main' /etc/apt/sources.list.d/xnv-security-regression.list.xnvgatebox-before-archive.save
+fi
 xnv_python=/usr/local/lib/xnvgatebox/deploy/python
 if [[ -n $system_python_version ]]; then
   [[ $(readlink -f /usr/bin/python3) == "$system_python" && $(python3 -c 'import sys;print(sys.version_info[:2])') == "$system_python_version" ]] || { echo 'System Python selection was overwritten'; exit 1; }
