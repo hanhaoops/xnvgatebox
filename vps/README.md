@@ -2,13 +2,13 @@
 
 管理进程、内置 Xray、共享候选池都在 VPS 本地运行，无需额外安装 3x-ui。要求 Linux amd64、root 和 systemd；统一安装入口支持 Debian 10/11/12/13、Ubuntu 22.04/24.04 与 CentOS Stream 9/10。各系统自动测试与真实 VPS 验收范围见 [系统兼容性](../docs/LINUX_SUPPORT.md)。
 
-## 安装与升级（v0.10.0）
+## 安装与升级（v0.10.1）
 
 支持的系统均以 root 执行：
 
 ```sh
 xnv_script=$(mktemp /tmp/xnvgatebox-install.XXXXXXXX) &&
-xnv_url=https://raw.githubusercontent.com/hanhaoops/xnvgatebox/v0.10.0/vps/install.sh &&
+xnv_url=https://raw.githubusercontent.com/hanhaoops/xnvgatebox/v0.10.1/vps/install.sh &&
 if command -v curl >/dev/null; then
   curl -fLsS --connect-timeout 15 --max-time 120 "$xnv_url" -o "$xnv_script"
 elif command -v wget >/dev/null; then
@@ -17,7 +17,7 @@ elif command -v python3 >/dev/null; then
   python3 -c 'import socket,sys,urllib.request;socket.setdefaulttimeout(60);urllib.request.urlretrieve(sys.argv[1],sys.argv[2])' "$xnv_url" "$xnv_script"
 else
   echo '需要 curl、wget 或 python3 中的任一下载工具'; false
-fi && bash "$xnv_script" --version v0.10.0 && rm -f "$xnv_script" && xnvgatebox access
+fi && bash "$xnv_script" --version v0.10.1 && rm -f "$xnv_script" && xnvgatebox access
 ```
 
 只下载本项目 GitHub Release 的完整包和 SHA256，固定 Xray 在构建时验证官方归档摘要。安装器检查归档路径、类型、重复项、完整文件清单、成员摘要和正式版本构建信息。下载、包校验及本地候选配置检查在停止旧服务之前完成；安装不请求 VPN Gate 来源，保留旧池，没有旧池也可安装。候选由后台或定时器获取。登录后可独立配置本机直出及第三方 SOCKS5，VPN Gate 等待候选，不自动回落直出。
@@ -26,7 +26,7 @@ fi && bash "$xnv_script" --version v0.10.0 && rm -f "$xnv_script" && xnvgatebox 
 
 上面的一键安装命令已接上 `xnvgatebox access`，安装成功后直接显示登录信息。首次安装生成独立随机路径、密码和订阅凭据；已有安装更新时继续保留原值。查看命令不会重置密码。重装系统后的全新测试会生成新身份，旧链接需更新或在之后有意恢复备份。
 
-更新入口为“设置 → 版本与更新”或 `xnvgatebox update`；`xnvgatebox check-update` 检查最新正式版，`xnvgatebox update-status` 查看结果。可用 `xnvgatebox update --version v0.10.0` 指定正式版本。旧 v0.4.0 先执行新版安装命令迁移。网页任务独立于管理服务，更新后重新登录查看结果。
+更新入口为“设置 → 版本与更新”或 `xnvgatebox update`；`xnvgatebox check-update` 检查最新正式版，`xnvgatebox update-status` 查看结果。可用 `xnvgatebox update --version v0.10.1` 指定正式版本。旧 v0.4.0 先执行新版安装命令迁移。网页任务独立于管理服务，更新后重新登录查看结果。
 
 备份仅覆盖本项目受管文件，不是整机或 3x-ui 备份；重装前请另存到本机。见 [重装准备](../docs/BACKUP_REINSTALL.md)。
 

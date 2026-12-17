@@ -13,13 +13,13 @@
 
 需要 root、Linux x86_64、systemd 和可用的 TUN、network/PID/mount namespace。支持范围与各系统测试结果见 [系统兼容性](docs/LINUX_SUPPORT.md)。
 
-当前版本：[v0.10.0](https://github.com/hanhaoops/xnvgatebox/releases/tag/v0.10.0)。统一安装入口支持 Debian 10/11/12/13、Ubuntu 22.04/24.04 和 CentOS Stream 9/10。新增 Debian 10/11 兼容，验收范围见系统兼容性说明；CentOS 独立 VPS 验收尚未完成。CentOS 7/8（含 Stream 8）不在支持范围。
+当前版本：[v0.10.1](https://github.com/hanhaoops/xnvgatebox/releases/tag/v0.10.1)。统一安装入口支持 Debian 10/11/12/13、Ubuntu 22.04/24.04 和 CentOS Stream 9/10。新增 Debian 10/11 兼容，验收范围见系统兼容性说明；CentOS 独立 VPS 验收尚未完成。CentOS 7/8（含 Stream 8）不在支持范围。
 
 以上系统均以 root 执行同一段命令，使用已有 curl、wget 或 Python 下载；安装器自动准备依赖，并选择 APT 或 DNF：
 
 ```sh
 xnv_script=$(mktemp /tmp/xnvgatebox-install.XXXXXXXX) &&
-xnv_url=https://raw.githubusercontent.com/hanhaoops/xnvgatebox/v0.10.0/vps/install.sh &&
+xnv_url=https://raw.githubusercontent.com/hanhaoops/xnvgatebox/v0.10.1/vps/install.sh &&
 if command -v curl >/dev/null; then
   curl -fLsS --connect-timeout 15 --max-time 120 "$xnv_url" -o "$xnv_script"
 elif command -v wget >/dev/null; then
@@ -28,7 +28,7 @@ elif command -v python3 >/dev/null; then
   python3 -c 'import socket,sys,urllib.request;socket.setdefaulttimeout(60);urllib.request.urlretrieve(sys.argv[1],sys.argv[2])' "$xnv_url" "$xnv_script"
 else
   echo '需要 curl、wget 或 python3 中的任一下载工具'; false
-fi && bash "$xnv_script" --version v0.10.0 && rm -f "$xnv_script" && xnvgatebox access
+fi && bash "$xnv_script" --version v0.10.1 && rm -f "$xnv_script" && xnvgatebox access
 ```
 
 安装完成后显示随机生成的管理地址和密码。之后可随时查看：
