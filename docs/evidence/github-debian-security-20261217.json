@@ -1,0 +1,768 @@
+{
+  "date": "2026-12-17",
+  "release": "v0.10.1",
+  "pull_request": "https://github.com/hanhaoops/xnvgatebox/pull/22",
+  "symptom": "Debian 11 archived security source retains invalid bullseye/updates and APT returns 404",
+  "fix": "Normalize bullseye/updates to bullseye-security only on recognized official Debian security sources, including already archived entries; preserve backup, signing options and idempotence",
+  "candidate": {
+    "conclusion": "success",
+    "databaseId": 50068839508,
+    "headSha": "f37d5aeb501d5977594c2643826cde4dd2641f51",
+    "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/50068839508"
+  },
+  "formal": {
+    "conclusion": "success",
+    "databaseId": 50069728027,
+    "headSha": "f37d5aeb501d5977594c2643826cde4dd2641f51",
+    "jobs": [
+      {
+        "completedAt": "2026-12-17T13:59:01Z",
+        "conclusion": "success",
+        "databaseId": 154361781866,
+        "name": "vps",
+        "startedAt": "2026-12-17T13:58:12Z",
+        "status": "completed",
+        "steps": [
+          {
+            "completedAt": "2026-12-17T13:58:15Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "startedAt": "2026-12-17T13:58:13Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:58:16Z",
+            "conclusion": "success",
+            "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "number": 2,
+            "startedAt": "2026-12-17T13:58:15Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:58:16Z",
+            "conclusion": "success",
+            "name": "Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97",
+            "number": 3,
+            "startedAt": "2026-12-17T13:58:16Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:58:27Z",
+            "conclusion": "success",
+            "name": "Run actions/setup-go@v5",
+            "number": 4,
+            "startedAt": "2026-12-17T13:58:16Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:58:29Z",
+            "conclusion": "success",
+            "name": "Run python scripts/install_xray.py",
+            "number": 5,
+            "startedAt": "2026-12-17T13:58:27Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:58:29Z",
+            "conclusion": "success",
+            "name": "Run python scripts/install_mihomo_test.py",
+            "number": 6,
+            "startedAt": "2026-12-17T13:58:29Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:58:36Z",
+            "conclusion": "success",
+            "name": "Run CGO_ENABLED=0 go test -c -o /tmp/xnvgatebox-tests",
+            "number": 7,
+            "startedAt": "2026-12-17T13:58:29Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:58:42Z",
+            "conclusion": "success",
+            "name": "Check diagnostic concurrency for races",
+            "number": 8,
+            "startedAt": "2026-12-17T13:58:36Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:58:42Z",
+            "conclusion": "success",
+            "name": "Verify uninstall with real isolated network resources",
+            "number": 9,
+            "startedAt": "2026-12-17T13:58:42Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:58:44Z",
+            "conclusion": "success",
+            "name": "Verify uninstall stop and reset with real systemd",
+            "number": 10,
+            "startedAt": "2026-12-17T13:58:42Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:58:44Z",
+            "conclusion": "success",
+            "name": "Run bash -n vps/install.sh vps/deploy/xnvgatebox",
+            "number": 11,
+            "startedAt": "2026-12-17T13:58:44Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:58:53Z",
+            "conclusion": "success",
+            "name": "Build the package from this tested commit",
+            "number": 12,
+            "startedAt": "2026-12-17T13:58:44Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:58:56Z",
+            "conclusion": "success",
+            "name": "Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+            "number": 13,
+            "startedAt": "2026-12-17T13:58:53Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:58:58Z",
+            "conclusion": "success",
+            "name": "Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+            "number": 14,
+            "startedAt": "2026-12-17T13:58:56Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:58:58Z",
+            "conclusion": "success",
+            "name": "Post Run actions/setup-go@v5",
+            "number": 26,
+            "startedAt": "2026-12-17T13:58:58Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:58:58Z",
+            "conclusion": "success",
+            "name": "Post Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97",
+            "number": 27,
+            "startedAt": "2026-12-17T13:58:58Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:58:58Z",
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "number": 28,
+            "startedAt": "2026-12-17T13:58:58Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:58:58Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 29,
+            "startedAt": "2026-12-17T13:58:58Z",
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/50069728027/job/154361781866"
+      },
+      {
+        "completedAt": "2026-12-17T14:05:05Z",
+        "conclusion": "success",
+        "databaseId": 154362360564,
+        "name": "Debian 10 native Linux 4.19",
+        "startedAt": "2026-12-17T13:59:04Z",
+        "status": "completed",
+        "steps": [
+          {
+            "completedAt": "2026-12-17T13:59:06Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "startedAt": "2026-12-17T13:59:05Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:59:09Z",
+            "conclusion": "success",
+            "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "number": 2,
+            "startedAt": "2026-12-17T13:59:06Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:59:11Z",
+            "conclusion": "success",
+            "name": "Run actions/download-artifact@v4",
+            "number": 3,
+            "startedAt": "2026-12-17T13:59:09Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:59:13Z",
+            "conclusion": "success",
+            "name": "Run actions/download-artifact@v4",
+            "number": 4,
+            "startedAt": "2026-12-17T13:59:11Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:00:09Z",
+            "conclusion": "success",
+            "name": "Run sudo apt-get update && sudo apt-get install -y qemu-system-x86 qemu-utils cloud-image-utils",
+            "number": 5,
+            "startedAt": "2026-12-17T13:59:13Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:05:02Z",
+            "conclusion": "success",
+            "name": "Run sudo --preserve-env=GITHUB_ACTIONS bash tests/debian10_vm.sh",
+            "number": 6,
+            "startedAt": "2026-12-17T14:00:09Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:05:02Z",
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "number": 12,
+            "startedAt": "2026-12-17T14:05:02Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:05:02Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 13,
+            "startedAt": "2026-12-17T14:05:02Z",
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/50069728027/job/154362360564"
+      },
+      {
+        "completedAt": "2026-12-17T14:01:20Z",
+        "conclusion": "success",
+        "databaseId": 154362360770,
+        "name": "Install debian:11",
+        "startedAt": "2026-12-17T13:59:03Z",
+        "status": "completed",
+        "steps": [
+          {
+            "completedAt": "2026-12-17T13:59:05Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "startedAt": "2026-12-17T13:59:04Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:59:06Z",
+            "conclusion": "success",
+            "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "number": 2,
+            "startedAt": "2026-12-17T13:59:05Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:59:07Z",
+            "conclusion": "success",
+            "name": "Run actions/download-artifact@v4",
+            "number": 3,
+            "startedAt": "2026-12-17T13:59:06Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:01:17Z",
+            "conclusion": "success",
+            "name": "Run bash tests/distro_install.sh \"debian:11\"",
+            "number": 4,
+            "startedAt": "2026-12-17T13:59:07Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:01:18Z",
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "number": 8,
+            "startedAt": "2026-12-17T14:01:17Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:01:18Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 9,
+            "startedAt": "2026-12-17T14:01:18Z",
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/50069728027/job/154362360770"
+      },
+      {
+        "completedAt": "2026-12-17T14:01:13Z",
+        "conclusion": "success",
+        "databaseId": 154362360788,
+        "name": "Install quay.io/centos/centos:stream10",
+        "startedAt": "2026-12-17T13:59:03Z",
+        "status": "completed",
+        "steps": [
+          {
+            "completedAt": "2026-12-17T13:59:05Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "startedAt": "2026-12-17T13:59:04Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:59:06Z",
+            "conclusion": "success",
+            "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "number": 2,
+            "startedAt": "2026-12-17T13:59:05Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:59:07Z",
+            "conclusion": "success",
+            "name": "Run actions/download-artifact@v4",
+            "number": 3,
+            "startedAt": "2026-12-17T13:59:06Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:01:11Z",
+            "conclusion": "success",
+            "name": "Run bash tests/distro_install.sh \"quay.io/centos/centos:stream10\"",
+            "number": 4,
+            "startedAt": "2026-12-17T13:59:07Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:01:11Z",
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "number": 8,
+            "startedAt": "2026-12-17T14:01:11Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:01:11Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 9,
+            "startedAt": "2026-12-17T14:01:11Z",
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/50069728027/job/154362360788"
+      },
+      {
+        "completedAt": "2026-12-17T14:02:53Z",
+        "conclusion": "success",
+        "databaseId": 154362360801,
+        "name": "Install ubuntu:24.04",
+        "startedAt": "2026-12-17T13:59:03Z",
+        "status": "completed",
+        "steps": [
+          {
+            "completedAt": "2026-12-17T13:59:05Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "startedAt": "2026-12-17T13:59:04Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:59:06Z",
+            "conclusion": "success",
+            "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "number": 2,
+            "startedAt": "2026-12-17T13:59:05Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:59:08Z",
+            "conclusion": "success",
+            "name": "Run actions/download-artifact@v4",
+            "number": 3,
+            "startedAt": "2026-12-17T13:59:06Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:02:51Z",
+            "conclusion": "success",
+            "name": "Run bash tests/distro_install.sh \"ubuntu:24.04\"",
+            "number": 4,
+            "startedAt": "2026-12-17T13:59:08Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:02:52Z",
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "number": 8,
+            "startedAt": "2026-12-17T14:02:51Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:02:52Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 9,
+            "startedAt": "2026-12-17T14:02:52Z",
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/50069728027/job/154362360801"
+      },
+      {
+        "completedAt": "2026-12-17T14:03:51Z",
+        "conclusion": "success",
+        "databaseId": 154362360841,
+        "name": "Install debian:10",
+        "startedAt": "2026-12-17T13:59:04Z",
+        "status": "completed",
+        "steps": [
+          {
+            "completedAt": "2026-12-17T13:59:05Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "startedAt": "2026-12-17T13:59:04Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:59:07Z",
+            "conclusion": "success",
+            "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "number": 2,
+            "startedAt": "2026-12-17T13:59:05Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:59:08Z",
+            "conclusion": "success",
+            "name": "Run actions/download-artifact@v4",
+            "number": 3,
+            "startedAt": "2026-12-17T13:59:07Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:03:49Z",
+            "conclusion": "success",
+            "name": "Run bash tests/distro_install.sh \"debian:10\"",
+            "number": 4,
+            "startedAt": "2026-12-17T13:59:08Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:03:49Z",
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "number": 8,
+            "startedAt": "2026-12-17T14:03:49Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:03:49Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 9,
+            "startedAt": "2026-12-17T14:03:49Z",
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/50069728027/job/154362360841"
+      },
+      {
+        "completedAt": "2026-12-17T14:01:21Z",
+        "conclusion": "success",
+        "databaseId": 154362360853,
+        "name": "Install ubuntu:22.04",
+        "startedAt": "2026-12-17T13:59:03Z",
+        "status": "completed",
+        "steps": [
+          {
+            "completedAt": "2026-12-17T13:59:05Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "startedAt": "2026-12-17T13:59:04Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:59:06Z",
+            "conclusion": "success",
+            "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "number": 2,
+            "startedAt": "2026-12-17T13:59:05Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:59:06Z",
+            "conclusion": "success",
+            "name": "Run actions/download-artifact@v4",
+            "number": 3,
+            "startedAt": "2026-12-17T13:59:06Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:01:19Z",
+            "conclusion": "success",
+            "name": "Run bash tests/distro_install.sh \"ubuntu:22.04\"",
+            "number": 4,
+            "startedAt": "2026-12-17T13:59:06Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:01:20Z",
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "number": 8,
+            "startedAt": "2026-12-17T14:01:19Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:01:20Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 9,
+            "startedAt": "2026-12-17T14:01:20Z",
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/50069728027/job/154362360853"
+      },
+      {
+        "completedAt": "2026-12-17T14:01:08Z",
+        "conclusion": "success",
+        "databaseId": 154362360861,
+        "name": "Install debian:13",
+        "startedAt": "2026-12-17T13:59:03Z",
+        "status": "completed",
+        "steps": [
+          {
+            "completedAt": "2026-12-17T13:59:04Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "startedAt": "2026-12-17T13:59:04Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:59:06Z",
+            "conclusion": "success",
+            "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "number": 2,
+            "startedAt": "2026-12-17T13:59:04Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:59:06Z",
+            "conclusion": "success",
+            "name": "Run actions/download-artifact@v4",
+            "number": 3,
+            "startedAt": "2026-12-17T13:59:06Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:01:06Z",
+            "conclusion": "success",
+            "name": "Run bash tests/distro_install.sh \"debian:13\"",
+            "number": 4,
+            "startedAt": "2026-12-17T13:59:06Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:01:06Z",
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "number": 8,
+            "startedAt": "2026-12-17T14:01:06Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:01:06Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 9,
+            "startedAt": "2026-12-17T14:01:06Z",
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/50069728027/job/154362360861"
+      },
+      {
+        "completedAt": "2026-12-17T14:01:46Z",
+        "conclusion": "success",
+        "databaseId": 154362360919,
+        "name": "Install quay.io/centos/centos:stream9",
+        "startedAt": "2026-12-17T13:59:03Z",
+        "status": "completed",
+        "steps": [
+          {
+            "completedAt": "2026-12-17T13:59:04Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "startedAt": "2026-12-17T13:59:04Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:59:05Z",
+            "conclusion": "success",
+            "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "number": 2,
+            "startedAt": "2026-12-17T13:59:04Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:59:06Z",
+            "conclusion": "success",
+            "name": "Run actions/download-artifact@v4",
+            "number": 3,
+            "startedAt": "2026-12-17T13:59:05Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:01:45Z",
+            "conclusion": "success",
+            "name": "Run bash tests/distro_install.sh \"quay.io/centos/centos:stream9\"",
+            "number": 4,
+            "startedAt": "2026-12-17T13:59:06Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:01:45Z",
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "number": 8,
+            "startedAt": "2026-12-17T14:01:45Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:01:45Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 9,
+            "startedAt": "2026-12-17T14:01:45Z",
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/50069728027/job/154362360919"
+      },
+      {
+        "completedAt": "2026-12-17T14:01:18Z",
+        "conclusion": "success",
+        "databaseId": 154362360949,
+        "name": "Install debian:12",
+        "startedAt": "2026-12-17T13:59:04Z",
+        "status": "completed",
+        "steps": [
+          {
+            "completedAt": "2026-12-17T13:59:07Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "startedAt": "2026-12-17T13:59:05Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:59:11Z",
+            "conclusion": "success",
+            "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "number": 2,
+            "startedAt": "2026-12-17T13:59:07Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T13:59:14Z",
+            "conclusion": "success",
+            "name": "Run actions/download-artifact@v4",
+            "number": 3,
+            "startedAt": "2026-12-17T13:59:11Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:01:14Z",
+            "conclusion": "success",
+            "name": "Run bash tests/distro_install.sh \"debian:12\"",
+            "number": 4,
+            "startedAt": "2026-12-17T13:59:14Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:01:15Z",
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "number": 8,
+            "startedAt": "2026-12-17T14:01:14Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-17T14:01:15Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 9,
+            "startedAt": "2026-12-17T14:01:15Z",
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/50069728027/job/154362360949"
+      },
+      {
+        "completedAt": "2026-12-17T13:59:01Z",
+        "conclusion": "skipped",
+        "databaseId": 154362364258,
+        "name": "mirror-source",
+        "startedAt": "2026-12-17T13:59:02Z",
+        "status": "completed",
+        "steps": [],
+        "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/50069728027/job/154362364258"
+      }
+    ],
+    "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/50069728027"
+  },
+  "publish": {
+    "id": 50071205242,
+    "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/50071205242",
+    "conclusion": "success"
+  },
+  "verification": {
+    "release": "v0.10.1",
+    "source": "f37d5aeb501d5977594c2643826cde4dd2641f51",
+    "sha256": "fc8a678008d9e9b75dbc12c15e2083e36e622cf5538e679cea89db89a0a161a7",
+    "files": 42,
+    "build": {
+      "git_head": "f37d5aeb501d5977594c2643826cde4dd2641f51",
+      "manager_origin": "built_from_source",
+      "source_dirty": false,
+      "source_snapshot_sha256": "e16314b41ac156667b688c4e02fadbd5f59f9568d280d7466009edf2f6628579",
+      "version": "v0.10.1",
+      "xray_version": "v26.3.27"
+    },
+    "anonymous_download": true,
+    "manifest_verified": true,
+    "source_snapshot_verified": true,
+    "tag_installer_verified": true,
+    "latest_verified": true
+  },
+  "regressions": {
+    "archive_conversion": 5,
+    "installer": 25,
+    "debian11_fixture": "Real installation begins with the already archived invalid security entry; checks original backup and normalized source; actual HTTPS subscription, updates and uninstall pass"
+  },
+  "limits": [
+    "No user VPS accessed or changed",
+    "No real VPN Gate positive-tunnel claim",
+    "No Cloudflare or 3x-ui changes",
+    "Refresh xncfbox workflow remains disabled_manually"
+  ]
+}
