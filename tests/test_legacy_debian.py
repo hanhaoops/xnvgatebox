@@ -31,4 +31,18 @@ class LegacyDebianTests(unittest.TestCase):
         self.assertNotIn('allow-insecure',output)
         self.assertIn('https://archive.debian.org/',output)
 
+    def test_bullseye_legacy_security_suite_in_stock_and_already_archived_sources(self):
+        for url in ['http://security.debian.org/debian-security', 'https://deb.debian.org/debian-security', 'https://archive.debian.org/debian-security']:
+            for kind in ['deb', 'deb-src']:
+                original=kind+' [check-valid-until=no signed-by=/keys/debian.gpg] '+url+' bullseye/updates main contrib\n'
+                output=self.convert(original,'bullseye')
+                self.assertIn('https://archive.debian.org/debian-security bullseye-security main contrib',output)
+                self.assertEqual(output.count('check-valid-until=no'),1)
+                self.assertIn('signed-by=/keys/debian.gpg',output)
+                self.assertEqual(self.convert(output,'bullseye'),output)
+
+    def test_security_suite_fix_leaves_buster_other_suites_and_third_party_unchanged(self):
+        for original,suite in [('deb https://archive.debian.org/debian-security buster/updates main\n','buster'),('deb https://archive.debian.org/debian-security bookworm/updates main\n','bullseye'),('deb https://vendor.example/debian-security bullseye/updates main\n','bullseye'),('# deb https://archive.debian.org/debian-security bullseye/updates main\n','bullseye')]:
+            self.assertEqual(self.convert(original,suite),original)
+
 if __name__=='__main__':unittest.main()
