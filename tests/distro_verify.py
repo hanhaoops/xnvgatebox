@@ -1,5 +1,6 @@
 """Inspect a disposable installed instance without printing its credentials."""
 import hashlib
+import base64
 import http.client
 import json
 from pathlib import Path
@@ -82,6 +83,15 @@ if sys.argv[1] in ('disable', 'disabled'):
     sys.exit(0)
 if sys.argv[1] == 'save':
     assert len(data.get('host_direct') or []) == 1 and data['host_direct'][0]['enable'], 'Fresh install lacks default direct access'
+    direct_id = data['host_direct'][0]['id']
+    old_native = json.loads((p/'native.json').read_text())
+    remark_query = urllib.parse.urlencode({'id': direct_id, 'name_mode': 'custom', 'remark': 'CI VPS & #1'})
+    c.request('POST', base+'/api/panel/inbound/update?'+remark_query, '{}', {'Cookie': cookie, 'Content-Type': 'application/json'})
+    r=c.getresponse();r.read();assert r.status==200
+    new_native = json.loads((p/'native.json').read_text())
+    for row in old_native['inbounds']:
+        if row['id']==direct_id: row.update(remark='CI VPS & #1', name_mode='custom')
+    assert old_native==new_native, 'Renaming direct changed connection identity'
     c.request('GET', base+'/api/console', headers={'Cookie': cookie})
     r = c.getresponse(); summary = json.loads(r.read())
     assert r.status == 200 and summary['candidates'] == 0 and not summary['pool_generated_at']
@@ -111,6 +121,11 @@ r = c.getresponse(); blob = r.read()
 assert r.status == 200
 profiles = parse_subscription(blob)
 assert len(profiles) == 1
+share = base64.b64decode(blob).decode().strip()
+assert urllib.parse.unquote(urllib.parse.urlsplit(share).fragment) == 'CI VPS & #1', 'Direct remark lost in subscription after install/update'
+c.request('GET', base+'/sub?'+urllib.parse.urlencode({'token':subscription['token'], 'host':'127.0.0.1', 'vpn':'0', 'third':'0', 'target':'clash'}))
+r=c.getresponse();clash=json.loads(r.read());assert r.status==200
+assert len(clash['proxies'])==1 and clash['proxies'][0]['name']=='CI VPS & #1', 'Clash lost direct remark'
 c.close()
 expected = get_bytes('https://api.ipify.org').strip()
 with XraySession(profiles[0], str(p/'bin/xray'), 60) as client:

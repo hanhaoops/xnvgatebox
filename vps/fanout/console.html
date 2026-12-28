@@ -1014,7 +1014,7 @@
           <div class="card pad" style="margin-top: 20px" id="hostDirectCard">
             <div class="row" style="justify-content: space-between">
               <div>
-                <h2>VPS 本机直出</h2>
+                <h2 id="hostDirectTitle">VPS 本机直出</h2>
                 <p class="muted">
                   使用服务器本身的网络，独立加入订阅。VPN Gate
                   故障时不会自动切换到这里。
@@ -1520,6 +1520,12 @@
         </section>
       </main>
     </div>
+    <dialog id="directRemarkDialog" aria-labelledby="directRemarkTitle">
+      <div class="dialoghead"><h2 id="directRemarkTitle">本机直出备注</h2><button type="button" data-close="directRemarkDialog" aria-label="关闭">×</button></div>
+      <p>用于区分不同服务器，保存后请在客户端更新原订阅。留空恢复默认名称。</p>
+      <div id="directRemarkRows"></div>
+      <div class="dialogfoot"><button type="button" data-close="directRemarkDialog">完成</button></div>
+    </dialog>
     <dialog id="automationDialog" aria-labelledby="automationTitle">
       <form id="automationForm">
         <div class="dialoghead"><h2 id="automationTitle">周期任务</h2><button type="button" data-close="automationDialog" aria-label="关闭">×</button></div>
@@ -2110,18 +2116,35 @@
           result_save_failed: "检测结果保存失败",
         })[code] || "";
       }
+      function hostDirectName(i) {
+        return String(i?.remark || "").trim() || "VPS 本机直出";
+      }
+      function openDirectRemarks() {
+        $("directRemarkRows").innerHTML = hostDirect.map((i) =>
+          '<div class="nameedit"><label>接入端口 ' + esc(i.port) +
+          '<input aria-label="本机直出备注" maxlength="80" placeholder="VPS 本机直出" value="' + esc(i.remark || "") +
+          '"></label><button type="button" data-action="saveDirectName" data-id="' + i.id + '">保存备注</button></div>'
+        ).join("");
+        $("directRemarkDialog").showModal();
+      }
+      async function saveDirectRemark(button) {
+        const remark = button.closest(".nameedit").querySelector("input").value.trim() || "VPS 本机直出";
+        await api("api/panel/inbound/update?id=" + button.dataset.id + "&name_mode=custom&remark=" + encodeURIComponent(remark), {});
+        await poll();
+        toast("备注已保存，请在客户端更新订阅");
+      }
       function renderManagedExits() {
         const native = summary.backend === "native";
         $("managedDirectSection").hidden = !native;
         $("managedThirdSection").hidden = !native;
         const directOn = hostDirect.some((i) => i.enable);
         $("managedDirectExit").innerHTML =
-          '<article class="card exit"><div class="exithead"><div><h2>VPS 本机直出</h2><small>来源 · 本机网络</small></div><span class="badge">' +
+          '<article class="card exit"><div class="exithead"><div><h2>' + esc(hostDirectName(hostDirect[0])) + '</h2><small>来源 · 本机网络</small></div><span class="badge">' +
           (directOn ? "已启用" : "已停用") +
           '</span></div><div class="ip">' + esc(resourcePublicIP || "待确认") +
           '</div><small>服务器公网地址 · 独立加入订阅</small><div class="details"><span>接入端口 <b>' +
           esc(hostDirect.filter((i) => i.enable).map((i) => i.port).join(" / ") || "未启用") +
-          '</b></span></div><div class="exitfoot"><small>故障时不会自动切换到此出口</small><div class="actions"><a href="advanced">接入配置 →</a><button data-direct-toggle>' +
+          '</b></span></div><div class="exitfoot"><small>故障时不会自动切换到此出口</small><div class="actions"><button data-direct-remark ' + (hostDirect.length ? '' : 'disabled') + '>修改备注</button><a href="advanced">接入配置 →</a><button data-direct-toggle>' +
           (directOn ? "停用" : "启用") + '</button></div></div></article>';
         $("managedThirdExits").innerHTML = thirdProxies.length
           ? orderedThirdParties().map((p) => {
@@ -2212,6 +2235,7 @@
           loadResourceSstp().catch((e) => toast(e.message));
         }
         const directOn = hostDirect.some((i) => i.enable);
+        $("hostDirectTitle").textContent = hostDirectName(hostDirect[0]);
         $("hostDirectStatus").textContent = directOn
           ? "已启用 · 端口 " +
             hostDirect
@@ -2527,7 +2551,7 @@
         $("subCount").textContent =
           "当前范围：" +
           ($("subDirect").checked && hostDirect.some((i) => i.enable)
-            ? "VPS 本机直出 · "
+            ? hostDirect.filter((i) => i.enable).map(hostDirectName).join(" / ") + " · "
             : "") +
           thirdProxies.filter(
             (p) =>
@@ -3484,6 +3508,7 @@
           return;
         }
         if (b.hasAttribute("data-direct-toggle")) return toggleHostDirect(b);
+        if (b.hasAttribute("data-direct-remark")) return openDirectRemarks();
         if (!b.dataset.action) return;
         action(async () => {
           const a = b.dataset.action,
@@ -3516,6 +3541,9 @@
               {},
             );
             await poll();
+          }
+          if (a === "saveDirectName") {
+            await saveDirectRemark(b);
           }
           if (a === "saveName") {
             const row = b.closest(".nameedit"),

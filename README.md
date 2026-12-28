@@ -13,13 +13,13 @@
 
 需要 root、Linux x86_64、systemd 和可用的 TUN、network/PID/mount namespace。支持范围与各系统测试结果见 [系统兼容性](docs/LINUX_SUPPORT.md)。
 
-当前版本：[v0.10.1](https://github.com/hanhaoops/xnvgatebox/releases/tag/v0.10.1)。统一安装入口支持 Debian 10/11/12/13、Ubuntu 22.04/24.04 和 CentOS Stream 9/10。新增 Debian 10/11 兼容，验收范围见系统兼容性说明；CentOS 独立 VPS 验收尚未完成。CentOS 7/8（含 Stream 8）不在支持范围。
+当前版本：[v0.10.2](https://github.com/hanhaoops/xnvgatebox/releases/tag/v0.10.2)。统一安装入口支持 Debian 10/11/12/13、Ubuntu 22.04/24.04 和 CentOS Stream 9/10。新增 Debian 10/11 兼容，验收范围见系统兼容性说明；CentOS 独立 VPS 验收尚未完成。CentOS 7/8（含 Stream 8）不在支持范围。
 
 以上系统均以 root 执行同一段命令，使用已有 curl、wget 或 Python 下载；安装器自动准备依赖，并选择 APT 或 DNF：
 
 ```sh
 xnv_script=$(mktemp /tmp/xnvgatebox-install.XXXXXXXX) &&
-xnv_url=https://raw.githubusercontent.com/hanhaoops/xnvgatebox/v0.10.1/vps/install.sh &&
+xnv_url=https://raw.githubusercontent.com/hanhaoops/xnvgatebox/v0.10.2/vps/install.sh &&
 if command -v curl >/dev/null; then
   curl -fLsS --connect-timeout 15 --max-time 120 "$xnv_url" -o "$xnv_script"
 elif command -v wget >/dev/null; then
@@ -28,7 +28,7 @@ elif command -v python3 >/dev/null; then
   python3 -c 'import socket,sys,urllib.request;socket.setdefaulttimeout(60);urllib.request.urlretrieve(sys.argv[1],sys.argv[2])' "$xnv_url" "$xnv_script"
 else
   echo '需要 curl、wget 或 python3 中的任一下载工具'; false
-fi && bash "$xnv_script" --version v0.10.1 && rm -f "$xnv_script" && xnvgatebox access
+fi && bash "$xnv_script" --version v0.10.2 && rm -f "$xnv_script" && xnvgatebox access
 ```
 
 安装完成后显示随机生成的管理地址和密码。之后可随时查看：
@@ -42,6 +42,8 @@ xnvgatebox access
 Debian 10 首次安装会在项目专用目录构建 Python，Debian 10/11 和 CentOS 会按需构建 SSTP 客户端，请等待完成。系统 Python 保留。旧 Debian 的标准仓库会备份后改用官方签名归档；详见 [旧 Debian 说明](docs/DEBIAN_LEGACY.md)。
 
 首次安装默认创建并开启本机直出，可直接导入订阅；已有安装的开关和客户端身份保留。VPN Gate 来源暂不可达时仍可完成安装并登录，候选由后台或定时器获取；也可添加第三方 SOCKS5。VPN Gate 出口等待候选，不自动回落直出。
+
+本机直出可在「出口管理 → 修改备注」设置服务器名称，保存后在客户端更新原订阅即可生效；留空恢复默认名称。参见 [本机直出备注](docs/HOST_DIRECT_REMARK.md)。
 
 第三方镜像后备默认开启，可在候选页的「来源设置」关闭；已有明确保存的关闭选择保留。仍由自己的 VPS 优先请求原来源，失败后下载并校验镜像原始 CSV，再自行检测节点与真实出口；不采用镜像的检测结论。页面区分本机获取时间和镜像声明的抓取时间。详见 [候选来源](docs/POOL_SOURCE_FALLBACK.md)。
 
