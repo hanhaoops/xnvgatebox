@@ -145,7 +145,11 @@ func subLinksSources(m *Manager, host string, boundOnly bool, selected map[int]b
 					if err != nil {
 						return nil, err
 					}
-					u.Fragment = uniqueRemark("VPS 本机直出", names)
+					label := strings.TrimSpace(ib.Remark)
+					if label == "" {
+						label = "VPS 本机直出"
+					}
+					u.Fragment = uniqueRemark(label, names)
 					u.RawFragment = ""
 					names[u.Fragment] = true
 					links = append(links, u.String())

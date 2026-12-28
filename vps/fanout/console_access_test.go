@@ -99,6 +99,7 @@ func TestHostDirectSubscriptionScopesAndPersistence(t *testing.T) {
 	n, runtime, ts := rollbackFixture(t)
 	direct := *n.store.Inbounds[0]
 	direct.ID, direct.Port, direct.HostDirect, direct.BoundTo = 2, 30000, true, ""
+	direct.Remark = ""
 	n.store.NextID = 3
 	n.store.Inbounds = append(n.store.Inbounds, &direct)
 	usePanel(t, n)
