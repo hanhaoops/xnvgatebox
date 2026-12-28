@@ -306,6 +306,7 @@ func (c *Console) routes(mux *http.ServeMux) {
 	c.sstp.routes(mux)
 	c.third.routes(mux)
 	mux.HandleFunc("/api/console", c.apiConsole)
+	mux.HandleFunc("/api/console/snapshot", c.apiSnapshot)
 	mux.HandleFunc("/api/console/target", func(w http.ResponseWriter, r *http.Request) {
 		var p ExitPlan
 		if err := readConsoleJSON(w, r, &p); err != nil {
@@ -384,6 +385,14 @@ func (c *Console) routes(mux *http.ServeMux) {
 }
 
 func (c *Console) apiConsole(w http.ResponseWriter, r *http.Request) {
+	c.writeConsole(w, r, false)
+}
+
+func (c *Console) apiSnapshot(w http.ResponseWriter, r *http.Request) {
+	c.writeConsole(w, r, true)
+}
+
+func (c *Console) writeConsole(w http.ResponseWriter, r *http.Request, snapshot bool) {
 	if r.Method != http.MethodGet {
 		w.WriteHeader(405)
 		return
@@ -473,7 +482,28 @@ func (c *Console) apiConsole(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	writeJSON(w, 200, map[string]any{"version": version, "capacity": c.m.maxSlots, "target": target, "target_configured": plan != nil, "suggested_target": suggestedTarget, "allocated": len(view.Exits), "ready": ready, "stopped": stopped, "waiting": max(0, target-ready-stopped), "candidates": len(nodes), "pool_read_at": fetched, "pool_generated_at": generated, "pool_source": publicPoolSource(pool.Source), "automation": c.automationView(time.Now().UTC()), "default_server_name": serverName, "plan": plan, "plan_error": planErr, "refresh": refresh, "check": checkView, "check_settings": map[string]int{"parallelism": parallelism}, "results": results, "memory": memory})
+	summary := map[string]any{"version": version, "capacity": c.m.maxSlots, "target": target, "target_configured": plan != nil, "suggested_target": suggestedTarget, "allocated": len(view.Exits), "ready": ready, "stopped": stopped, "waiting": max(0, target-ready-stopped), "candidates": len(nodes), "pool_read_at": fetched, "pool_generated_at": generated, "pool_source": publicPoolSource(pool.Source), "automation": c.automationView(time.Now().UTC()), "default_server_name": serverName, "plan": plan, "plan_error": planErr, "refresh": refresh, "check": checkView, "check_settings": map[string]int{"parallelism": parallelism}, "results": results, "memory": memory}
+	if !snapshot {
+		writeJSON(w, 200, summary)
+		return
+	}
+	// Reuse the same exits and candidate list for the dashboard. This endpoint
+	// is session-only, like /api/exits and /api/sub. Never send provider secrets.
+	token, err := subToken()
+	if err != nil {
+		writeJSON(w, 500, map[string]string{"error": "暂时无法读取订阅配置"})
+		return
+	}
+	proxies := []map[string]any{}
+	if panel, err := openPanel(); err == nil {
+		if n, ok := panel.(*Native); ok {
+			proxies = n.thirdPartyRows(c.third.snapshot())
+		}
+	}
+	writeJSON(w, 200, map[string]any{
+		"summary": summary, "view": view, "nodes": nodes, "proxies": proxies,
+		"subscription": map[string]string{"url": subFullURL(r, token)},
+	})
 }
 
 func (c *Console) apiPoolRefresh(w http.ResponseWriter, r *http.Request) {

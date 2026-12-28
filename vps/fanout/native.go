@@ -18,6 +18,7 @@ type Native struct {
 	store           *nativeStore
 	proc            *xrayProc
 	committed       *nativeStore
+	activeConfig    []byte // Only set after this manager starts the running process.
 	runtime         nativeRuntime
 	transactionHook func(string) error
 	unavailable     bool

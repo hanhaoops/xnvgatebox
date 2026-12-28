@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -15,6 +17,7 @@ type nativeRuntime interface {
 	verify(string) error
 	restart(string) error
 	stop()
+	alive() bool
 }
 
 func cloneNativeStore(s *nativeStore) *nativeStore {
@@ -135,6 +138,27 @@ func (n *Native) stageConfig(store *nativeStore, tunnels []*Tunnel) (string, boo
 	return path, len(cfg["inbounds"].([]any)) > 0, nil
 }
 
+// File-backed TLS credentials can rotate without changing their paths.
+// An unreadable file must never qualify the process for reuse.
+func runtimeIdentity(blob []byte, store *nativeStore) []byte {
+	h := sha256.New()
+	h.Write(blob)
+	for _, ib := range store.sorted() {
+		if !ib.Enable || ib.securityOrNone() != "tls" || ib.TLS == nil {
+			continue
+		}
+		for _, path := range []string{ib.TLS.CertFile, ib.TLS.KeyFile} {
+			data, err := os.ReadFile(path)
+			if err != nil {
+				return nil
+			}
+			digest := sha256.Sum256(data)
+			h.Write(digest[:])
+		}
+	}
+	return h.Sum(nil)
+}
+
 // Rebuild rollback routing against CURRENT Slots, never replay stale SOCKS
 // bindings from an old xray.json or restore a past healthy flag.
 func (n *Native) restoreRuntime(store *nativeStore, tunnels []*Tunnel) error {
@@ -157,7 +181,11 @@ func (n *Native) restoreRuntime(store *nativeStore, tunnels []*Tunnel) error {
 	if err != nil {
 		return err
 	}
-	return atomicConfigWrite(filepath.Join(n.dir, "xray.json"), blob)
+	if err := atomicConfigWrite(filepath.Join(n.dir, "xray.json"), blob); err != nil {
+		return err
+	}
+	n.activeConfig = runtimeIdentity(blob, store)
+	return nil
 }
 
 func (n *Native) apply(tunnels []*Tunnel) error {
@@ -176,6 +204,16 @@ func (n *Native) apply(tunnels []*Tunnel) error {
 		n.store = previous
 		return err
 	}
+	config, err := os.ReadFile(path)
+	if err != nil {
+		n.store = previous
+		return err
+	}
+	// A remark or a second notification for an already synchronized Slot
+	// need not disconnect unrelated clients. Never infer a live configuration
+	// from disk: after startup or a failed recovery Xray may not be running.
+	identity := runtimeIdentity(config, n.store)
+	reuse := enabled && !wasUnavailable && identity != nil && bytes.Equal(identity, n.activeConfig) && n.engine().alive()
 	tx, err := beginConfigTransaction(n.dir, nativeJournal, nativeConfigFiles)
 	if err != nil {
 		n.store = previous
@@ -207,20 +245,23 @@ func (n *Native) apply(tunnels []*Tunnel) error {
 		}
 		return fmt.Errorf("配置应用失败，已恢复上次提交配置: %w", cause)
 	}
-	if err := n.transactionStep("before_restart"); err != nil {
-		return fail(err)
-	}
-	touched = true
-	if enabled {
-		err = n.engine().restart(path)
-	} else {
-		n.engine().stop()
-	}
-	if err != nil {
-		return fail(err)
-	}
-	if err := n.transactionStep("after_restart"); err != nil {
-		return fail(err)
+	if !reuse {
+		if err := n.transactionStep("before_restart"); err != nil {
+			return fail(err)
+		}
+		touched = true
+		n.activeConfig = nil
+		if enabled {
+			err = n.engine().restart(path)
+		} else {
+			n.engine().stop()
+		}
+		if err != nil {
+			return fail(err)
+		}
+		if err := n.transactionStep("after_restart"); err != nil {
+			return fail(err)
+		}
 	}
 	blob, err := json.MarshalIndent(n.store, "", "  ")
 	if err != nil {
@@ -238,10 +279,6 @@ func (n *Native) apply(tunnels []*Tunnel) error {
 			return fail(err)
 		}
 	}
-	config, err := os.ReadFile(path)
-	if err != nil {
-		return fail(err)
-	}
 	if err := atomicConfigWrite(filepath.Join(n.dir, "xray.json"), config); err != nil {
 		return fail(err)
 	}
@@ -252,6 +289,7 @@ func (n *Native) apply(tunnels []*Tunnel) error {
 		return fail(err)
 	}
 	n.committed = n.store
+	n.activeConfig = identity
 	n.unavailable = false
 	return nil
 }

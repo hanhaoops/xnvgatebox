@@ -52,7 +52,8 @@ func (r *faultNativeRuntime) restart(path string) error {
 	r.running = true
 	return nil
 }
-func (r *faultNativeRuntime) stop() { r.stops++; r.running = false }
+func (r *faultNativeRuntime) stop()       { r.stops++; r.running = false }
+func (r *faultNativeRuntime) alive() bool { return r.running }
 
 func rollbackFixture(t *testing.T) (*Native, *faultNativeRuntime, []*Tunnel) {
 	t.Helper()

@@ -301,10 +301,23 @@ type xrayProc struct {
 	dir  string
 	cmd  *exec.Cmd
 	logf *os.File
-	done chan error
+	done chan struct{}
 }
 
 func (p *xrayProc) verify(path string) error { return verifyXrayConfig(p.bin, path) }
+
+// A closed channel remains observable by both the reuse check and stop().
+func (p *xrayProc) alive() bool {
+	if p.cmd == nil || p.done == nil {
+		return false
+	}
+	select {
+	case <-p.done:
+		return false
+	default:
+		return true
+	}
+}
 
 // restart 用当前配置重启 xray。配置已在调用前写好并校验过。
 func (p *xrayProc) restart(cfgPath string) error {
@@ -327,9 +340,12 @@ func (p *xrayProc) restart(cfgPath string) error {
 		return fmt.Errorf("启动 Xray 失败: %w", err)
 	}
 	p.cmd, p.logf = cmd, f
-	p.done = make(chan error, 1)
+	p.done = make(chan struct{})
 	finished := p.done
-	go func() { finished <- cmd.Wait() }()
+	go func() {
+		_ = cmd.Wait()
+		close(finished)
+	}()
 	if err := p.writePID(cmd.Process.Pid); err != nil {
 		p.stop()
 		return fmt.Errorf("保存 Xray 进程标识失败: %w", err)

@@ -121,6 +121,8 @@ const elements = Object.fromEntries([
 ].map(id => [id, {innerHTML: "", hidden: false}]));
 const ui = vm.createContext({
   elements, summary: {backend: "native"}, resourcePublicIP: "192.0.2.100",
+  AbortController, setTimeout: (f, ms) => ms < 2000 ? setImmediate(f) : setTimeout(f, ms),
+  clearTimeout, directEpoch: 0, render() {},
   hostDirect: [{id: 99, enable: true, port: 30999}],
   thirdProxies: [
     {id: 11, name: 'second <custom>', enabled: false, entry_port: 30111, check: {status: "passed", actual_ip: "198.51.100.11", ip_type: "unknown"}},
@@ -131,6 +133,7 @@ const ui = vm.createContext({
   country: code => code, date: () => "demo-time", badge: status => `[${status}]`, checkButtonLabel: r => r.status,
 });
 vm.runInContext("const $ = id => elements[id];\n" +
+  between("      function connectionError(", "      async function action(") +
   between("      function orderedThirdParties()", "      function render()") +
   between("      function renderThirdParties()", "      async function refreshThirdParties()"), ui);
 ui.renderThirdParties();
@@ -179,4 +182,33 @@ assert.equal(renameURL.searchParams.has('enable'), false);
 input.value = '  ';
 await ui.saveDirectRemark(button);
 assert.equal(new URL(request.path, 'https://console.invalid/').searchParams.get('remark'), 'VPS 本机直出');
+let writes = 0, reads = 0, savedToast = "";
+input.value = "东京备用";
+ui.toast = text => {savedToast = text;};
+ui.api = async (path, body) => {
+  if (body !== undefined) {writes++; throw new TypeError("Failed to fetch");}
+  assert.equal(path, "api/exits");
+  reads++;
+  return {host_direct:[{id:99, name_mode:"custom", remark:reads===1?"旧值":input.value}]};
+};
+const saving = ui.saveDirectRemark(button);
+assert(button.disabled && input.disabled);
+await ui.saveDirectRemark(button);
+await saving;
+assert.equal(writes,1);
+assert.equal(reads,2);
+assert.match(savedToast,/已保存/);
+assert.equal(ui.hostDirect[0].remark,input.value);
+assert(!button.disabled && !input.disabled);
+input.value = "未确认";
+ui.api = async (path, body) => {
+  if (body !== undefined) {writes++; throw new TypeError("Failed to fetch");}
+  return {host_direct:[{id:98, name_mode:"custom", remark:input.value}]};
+};
+await assert.rejects(ui.saveDirectRemark(button),/无法确认/);
+assert.equal(writes,2);
+assert.equal(ui.hostDirect[0].remark,"东京备用");
+ui.api = async (_,body) => {assert(body); throw new Error("配置校验失败");};
+await assert.rejects(ui.saveDirectRemark(button),/配置校验失败/);
+assert(!button.disabled && !input.disabled);
 console.log("Unified exit sources, shared state and stable source order passed");

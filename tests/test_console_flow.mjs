@@ -31,6 +31,52 @@ assert.match(output,/data-delone="4"/, 'unbound manual entry is hidden');
 assert.match(s.exitOptions('',2),/value="slot:2" selected>出口 2 · 等待候选/,'waiting slot cannot be bound');
 console.log('console flow regressions passed');
 
+{
+  let requestCount = 0, rendered = 0;
+  const warning = {hidden:true};
+  const page = vm.createContext({
+    polling:false, pollFailures:0, directEpoch:0, thirdEpoch:0, poolRefreshEpoch:0, poolRefreshSubmitting:false,
+    hostDirect:[], resourcePublicIP:"", thirdProxies:[], summary:{version:"old"}, nodes:[], exits:[], subscription:{},
+    location:{hostname:"localhost"}, $:id=>{assert.equal(id,"connectionNotice");return warning;},
+    render(){rendered++;}, AbortController, setTimeout, clearTimeout,
+    async api(path,body,signal){
+      requestCount++;
+      assert.equal(path,"api/console/snapshot");
+      assert.equal(body,undefined);
+      assert(signal);
+      throw new TypeError("Failed to fetch");
+    }
+  });
+  vm.runInContext(section(html,'      function connectionError(', '      async function action(') +
+    section(html,'      async function poll()', '      function automationText('),page);
+  await page.poll();
+  assert.equal(requestCount,1);
+  assert.equal(warning.hidden,true);
+  await page.poll();
+  assert.equal(warning.hidden,false);
+  assert.match(warning.textContent,/上次数据/);
+  assert.equal(page.summary.version,"old");
+  let resolve;
+  page.api=()=>new Promise(r=>{resolve=r});
+  const oldPoll=page.poll();
+  page.directEpoch++;
+  page.hostDirect=[{id:2,remark:"刚保存"}];
+  resolve({summary:{version:"new"},view:{host_direct:[{id:2,remark:"旧值"}],backend:"native"},nodes:[{}],proxies:[{id:1}],subscription:{url:"test"}});
+  await oldPoll;
+  assert.equal(page.hostDirect[0].remark,"刚保存");
+  assert.equal(page.thirdProxies.length,1);
+  assert.equal(page.subscription.url,"test");
+  assert.equal(warning.hidden,true);
+  assert.equal(page.pollFailures,0);
+  assert.equal(rendered,1);
+  page.api=async()=>{throw Error("配置读取失败")};
+  await page.poll();
+  assert.match(warning.textContent,/配置读取失败/);
+  assert.equal(warning.hidden,false);
+  page.api=(_,body,signal)=>new Promise((resolve,reject)=>signal.addEventListener('abort',()=>reject(signal.reason)));
+  await assert.rejects(page.timedAPI("api/console/snapshot",undefined,5),{name:"AbortError"});
+}
+
 const warningNodes = {globalNotice: {}};
 const warningContext = vm.createContext({nodes: [], s: {candidates: 0}, document: {}, errors: {}, renderPoolRefresh() {}, $: id => warningNodes[id]});
 vm.runInContext(section(html, '        const missingPool =', '        renderProgress();'), warningContext);
