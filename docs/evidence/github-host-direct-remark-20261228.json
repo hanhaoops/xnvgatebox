@@ -1,0 +1,111 @@
+{
+  "date": "2026-12-28",
+  "release": "v0.10.2",
+  "pull_request": "https://github.com/hanhaoops/xnvgatebox/pull/23",
+  "source": "6ee0af209d0ee7936f0422a3e6cd97c3add2bc63",
+  "scope": "Editable host-direct remarks via existing inbound API and native.json; console and all subscription formats use saved names",
+  "formal": {
+    "databaseId": 52255386660,
+    "headSha": "6ee0af209d0ee7936f0422a3e6cd97c3add2bc63",
+    "conclusion": "success",
+    "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/52255386660"
+  },
+  "jobs": [
+    {
+      "name": "vps",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/52255386660/job/161596171190"
+    },
+    {
+      "name": "Debian 10 native Linux 4.19",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/52255386660/job/161596765268"
+    },
+    {
+      "name": "Install debian:11",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/52255386660/job/161596765447"
+    },
+    {
+      "name": "Install quay.io/centos/centos:stream10",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/52255386660/job/161596765451"
+    },
+    {
+      "name": "Install ubuntu:24.04",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/52255386660/job/161596765456"
+    },
+    {
+      "name": "Install ubuntu:22.04",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/52255386660/job/161596765463"
+    },
+    {
+      "name": "Install quay.io/centos/centos:stream9",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/52255386660/job/161596765466"
+    },
+    {
+      "name": "Install debian:10",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/52255386660/job/161596765481"
+    },
+    {
+      "name": "Install debian:12",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/52255386660/job/161596765547"
+    },
+    {
+      "name": "Install debian:13",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/52255386660/job/161596765550"
+    },
+    {
+      "name": "mirror-source",
+      "conclusion": "skipped",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/52255386660/job/161596769087"
+    }
+  ],
+  "publish": {
+    "conclusion": "success",
+    "databaseId": 52256495644,
+    "headSha": "59e3cc712001a8caecb97019ff21540dbee826ed",
+    "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/52256495644"
+  },
+  "verification": {
+    "release": "v0.10.2",
+    "source": "6ee0af209d0ee7936f0422a3e6cd97c3add2bc63",
+    "sha256": "09ba054697ccf9e2cdd9968d64707ae3c97b7ae27fcb6763e19056cf52b6a1c1",
+    "files": 42,
+    "build": {
+      "git_head": "6ee0af209d0ee7936f0422a3e6cd97c3add2bc63",
+      "manager_origin": "built_from_source",
+      "source_dirty": false,
+      "source_snapshot_sha256": "46ea5893209a2da937e4eb82fb518fd10282a8372477494c47e1d9ac266b091f",
+      "version": "v0.10.2",
+      "xray_version": "v26.3.27"
+    },
+    "anonymous_download": true,
+    "manifest_verified": true,
+    "source_snapshot_verified": true,
+    "tag_installer_verified": true,
+    "latest_verified": true
+  },
+  "checks": [
+    "UI renders escaped custom names and per-entry edit dialog",
+    "UI sends only the selected inbound ID, remark and custom name mode; blank resets default",
+    "Go verifies saved API remark, unchanged full connection identity, reloaded state and links/base64/Clash",
+    "Enable/disable preserves custom name and rejected configuration rolls back",
+    "All eight installed systems and native Debian 10 / Linux 4.19 rename through authenticated API then verify unchanged non-name configuration",
+    "Actual renamed VLESS/REALITY subscription HTTPS and Clash names survive update; existing Mihomo acceptance retained",
+    "Default label and source selection/order preserved"
+  ],
+  "limits": [
+    "No user VPS deployed or accessed",
+    "No claim of v2rayN or Clash Verge GUI acceptance",
+    "No real VPN Gate positive-tunnel claim this round",
+    "No 3x-ui or Cloudflare changes; Refresh xncfbox remains disabled",
+    "Original checkout and its untracked files preserved"
+  ]
+}
