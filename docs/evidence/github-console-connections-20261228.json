@@ -1,0 +1,108 @@
+{
+  "date": "2026-12-28",
+  "release": "v0.10.3",
+  "pull_request": "https://github.com/hanhaoops/xnvgatebox/pull/24",
+  "source": "697527f2b55510014f9b7011845ecca83bd5a411",
+  "formal": {
+    "databaseId": 52261446503,
+    "headSha": "697527f2b55510014f9b7011845ecca83bd5a411",
+    "conclusion": "success",
+    "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/52261446503"
+  },
+  "jobs": [
+    {
+      "name": "vps",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/52261446503/job/161616073964"
+    },
+    {
+      "name": "Install debian:11",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/52261446503/job/161616736586"
+    },
+    {
+      "name": "Debian 10 native Linux 4.19",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/52261446503/job/161616736612"
+    },
+    {
+      "name": "Install ubuntu:24.04",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/52261446503/job/161616736631"
+    },
+    {
+      "name": "Install debian:13",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/52261446503/job/161616736673"
+    },
+    {
+      "name": "Install debian:10",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/52261446503/job/161616736678"
+    },
+    {
+      "name": "Install ubuntu:22.04",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/52261446503/job/161616736700"
+    },
+    {
+      "name": "Install quay.io/centos/centos:stream10",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/52261446503/job/161616736716"
+    },
+    {
+      "name": "Install debian:12",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/52261446503/job/161616736717"
+    },
+    {
+      "name": "Install quay.io/centos/centos:stream9",
+      "conclusion": "success",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/52261446503/job/161616736718"
+    },
+    {
+      "name": "mirror-source",
+      "conclusion": "skipped",
+      "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/52261446503/job/161616739881"
+    }
+  ],
+  "publish": {
+    "conclusion": "success",
+    "databaseId": 52262532152,
+    "headSha": "b4f5e0a835022396dc8765c683d2e6442a603759",
+    "url": "https://github.com/hanhaoops/xnvgatebox/actions/runs/52262532152"
+  },
+  "verification": {
+    "release": "v0.10.3",
+    "source": "697527f2b55510014f9b7011845ecca83bd5a411",
+    "sha256": "6c13047dd7250631a0278d02467a1f9e3d182c339dfc957a48d938eefe4692cb",
+    "files": 42,
+    "build": {
+      "git_head": "697527f2b55510014f9b7011845ecca83bd5a411",
+      "manager_origin": "built_from_source",
+      "source_dirty": false,
+      "source_snapshot_sha256": "e2be30aa89867091ac52ea7442fbd9ad3408081b8afb6a0354d9f77c7676d1d9",
+      "version": "v0.10.3",
+      "xray_version": "v26.3.27"
+    },
+    "anonymous_download": true,
+    "manifest_verified": true,
+    "source_snapshot_verified": true,
+    "tag_installer_verified": true,
+    "latest_verified": true
+  },
+  "checks": [
+    "Injected lost POST response after a successful commit: v0.10.2 raised Failed to fetch, new console confirmed the stored value; one write per test.",
+    "Direct remark readback verifies ID, custom mode and exact name. No false success for a different entry or explicit rejection.",
+    "One authenticated no-store snapshot per main poll, timeout recovery, consecutive failures, previous data retention and stale-poll protection.",
+    "Go/race tests: configuration reuse, dead process, repeated Slot synchronization, changed route, credentials, TLS file rotation, failed commit rollback and subscription formats.",
+    "Install, two renames and readbacks over a single proxied HTTP connection with automatic reconnect disabled, unchanged server Xray PID, subscription HTTPS, upgrade and uninstall.",
+    "Python 3.9/3.12 and Node: https://github.com/hanhaoops/xnvgatebox/actions/runs/52261497652",
+    "The public tag installer initially returned HTTP 503. A subsequent anonymous request succeeded and matched both the tested archive and Git tag."
+  ],
+  "limits": [
+    "Tests isolate request loss and confirmed runtime restarts. These cannot attribute every network failure to a single hop.",
+    "Deployment may restart services. Changed routing, credentials or listeners may restart Xray.",
+    "Live public mirror job not requested. No guarantee of VPN Gate availability."
+  ]
+}
