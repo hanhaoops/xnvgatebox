@@ -3,6 +3,7 @@ import hashlib
 import base64
 import http.client
 import json
+import socket
 from pathlib import Path
 import subprocess
 import sys
@@ -84,11 +85,20 @@ if sys.argv[1] in ('disable', 'disabled'):
 if sys.argv[1] == 'save':
     assert len(data.get('host_direct') or []) == 1 and data['host_direct'][0]['enable'], 'Fresh install lacks default direct access'
     direct_id = data['host_direct'][0]['id']
+    runtime_pid = (p/'xray.pid').read_text().strip()
+    runtime_start = Path('/proc',runtime_pid,'stat').read_text().split()[21]
     old_native = json.loads((p/'native.json').read_text())
     remark_query = urllib.parse.urlencode({'id': direct_id, 'name_mode': 'custom', 'remark': 'CI VPS & #1'})
     c.request('POST', base+'/api/panel/inbound/update?'+remark_query, '{}', {'Cookie': cookie, 'Content-Type': 'application/json'})
     r=c.getresponse();r.read();assert r.status==200
     new_native = json.loads((p/'native.json').read_text())
+    assert (p/'xray.pid').read_text().strip()==runtime_pid, 'Direct rename restarted Xray'
+    assert Path('/proc',runtime_pid,'stat').read_text().split()[21]==runtime_start
+    c.request('GET',base+'/api/console/snapshot',headers={'Cookie':cookie})
+    r=c.getresponse();snapshot=json.loads(r.read())
+    assert r.status==200 and r.getheader('Cache-Control')=='no-store'
+    assert snapshot['view']['host_direct'][0]['remark']=='CI VPS & #1'
+    assert snapshot['subscription']['url'] and not snapshot['nodes'] and not snapshot['proxies']
     for row in old_native['inbounds']:
         if row['id']==direct_id: row.update(remark='CI VPS & #1', name_mode='custom')
     assert old_native==new_native, 'Renaming direct changed connection identity'
@@ -131,6 +141,31 @@ expected = get_bytes('https://api.ipify.org').strip()
 with XraySession(profiles[0], str(p/'bin/xray'), 60) as client:
     assert client.get('https://api.ipify.org').strip() == expected
     assert b'Example Domain' in client.get('https://www.example.com/')
+    if sys.argv[1] == 'save':
+        # Keep one management connection open through the very direct proxy
+        # being renamed. A restart would drop the response or the next read.
+        with socket.create_connection(('127.0.0.1', client.port), timeout=15) as stream:
+            stream.sendall(b'\x05\x01\x00')
+            assert stream.recv(2, socket.MSG_WAITALL) == b'\x05\x00'
+            stream.sendall(b'\x05\x01\x00\x01\x7f\x00\x00\x01' + settings['port'].to_bytes(2, 'big'))
+            reply = stream.recv(4, socket.MSG_WAITALL)
+            assert reply[:3] == b'\x05\x00\x00'
+            size = {1:4, 4:16}[reply[3]] + 2
+            assert len(stream.recv(size, socket.MSG_WAITALL)) == size
+            tunnel = http.client.HTTPConnection('127.0.0.1', settings['port'], timeout=15)
+            tunnel.sock = stream
+            tunnel.auto_open = 0
+            for name in ('CI 香港 #2', 'CI VPS & #1'):
+                query = urllib.parse.urlencode({'id':direct_id, 'name_mode':'custom', 'remark':name})
+                tunnel.request('POST', base+'/api/panel/inbound/update?'+query, '{}',
+                               {'Cookie':cookie,'Content-Type':'application/json'})
+                r=tunnel.getresponse();r.read();assert r.status==200
+                tunnel.request('GET', base+'/api/console/snapshot', headers={'Cookie':cookie})
+                r=tunnel.getresponse();snap=json.loads(r.read())
+                assert r.status==200 and snap['view']['host_direct'][0]['remark']==name
+                assert tunnel.sock is stream and (p/'xray.pid').read_text().strip()==runtime_pid
+            tunnel.close()
+        print('PASS: two direct renames and readbacks over the same proxied management connection')
 if sys.argv[1] in ('save','compare') and Path('/mihomo/mihomo').is_file():
     sys.path.insert(0,'/src/tests')
     from mihomo_client import verify_mihomo

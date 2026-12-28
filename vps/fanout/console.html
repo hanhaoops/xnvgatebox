@@ -976,6 +976,7 @@
         </div>
       </header>
       <main>
+        <div id="connectionNotice" class="notice" role="status" hidden></div>
         <div id="globalNotice" class="notice error" hidden></div>
         <div id="poolRefreshProgress" class="notice" role="status" aria-live="polite" hidden>
           <span id="poolRefreshMessage"></span>
@@ -1792,6 +1793,7 @@
         thirdDeleting = 0,
         thirdSubmitting = new Set(),
         thirdEpoch = 0,
+        directEpoch = 0,
         hostDirect = [],
         resourcePublicIP = "",
         resourceTab = "socks",
@@ -1803,6 +1805,7 @@
         sstpSettingsDirty = false,
         currentExit = null,
         polling = false,
+        pollFailures = 0,
         poolRefreshSubmitting = false,
         poolRefreshEpoch = 0,
         sourceSettingsLoading = false,
@@ -1958,11 +1961,24 @@
         let data;
         try {
           data = await r.json();
-        } catch {
+        } catch (err) {
+          if (err.name === "AbortError" || err.name === "TypeError") throw err;
           throw Error("服务暂未返回有效响应");
         }
         if (!r.ok) throw Error(data.error || "操作失败");
         return data;
+      }
+      function connectionError(err) {
+        return err?.name === "TypeError" || err?.name === "AbortError";
+      }
+      async function timedAPI(path, body, timeout = 20000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeout);
+        try {
+          return await api(path, body, controller.signal);
+        } finally {
+          clearTimeout(timer);
+        }
       }
       async function action(fn, button) {
         if (button) button.classList.add("busy");
@@ -2128,9 +2144,40 @@
         $("directRemarkDialog").showModal();
       }
       async function saveDirectRemark(button) {
-        const remark = button.closest(".nameedit").querySelector("input").value.trim() || "VPS 本机直出";
-        await api("api/panel/inbound/update?id=" + button.dataset.id + "&name_mode=custom&remark=" + encodeURIComponent(remark), {});
-        await poll();
+        if (button.disabled) return;
+        const input = button.closest(".nameedit").querySelector("input");
+        const remark = input.value.trim() || "VPS 本机直出";
+        const id = button.dataset.id;
+        input.disabled = button.disabled = true;
+        button.textContent = "保存中…";
+        try {
+          await timedAPI("api/panel/inbound/update?id=" + id + "&name_mode=custom&remark=" + encodeURIComponent(remark), {});
+        } catch (err) {
+          if (!connectionError(err)) throw err;
+          // A lost response does not tell us whether the transaction committed.
+          // Read back the same entry. Never replay an uncertain POST.
+          button.textContent = "核对中…";
+          let confirmed = false;
+          for (const delay of [400, 1200]) {
+            await new Promise((resolve) => setTimeout(resolve, delay));
+            try {
+              const view = await timedAPI("api/exits", undefined, 5000);
+              confirmed = view.host_direct?.some((entry) =>
+                String(entry.id) === id && entry.remark === remark && entry.name_mode === "custom");
+              if (confirmed) break;
+            } catch (readError) {
+              if (!connectionError(readError)) throw readError;
+            }
+          }
+          if (!confirmed) throw Error("暂时无法确认备注是否已保存，请在连接恢复后核对名称");
+        } finally {
+          input.disabled = button.disabled = false;
+          button.textContent = "保存备注";
+        }
+        directEpoch++;
+        hostDirect = hostDirect.map((i) => String(i.id) === id ? { ...i, remark, name_mode: "custom" } : i);
+        input.value = remark;
+        render();
         toast("备注已保存，请在客户端更新订阅");
       }
       function renderManagedExits() {
@@ -3297,37 +3344,45 @@
       async function poll() {
         if (polling) return;
         polling = true;
+        const notice = $("connectionNotice");
         try {
           const thirdPollEpoch = thirdEpoch;
+          const directPollEpoch = directEpoch;
           const refreshPollEpoch = poolRefreshEpoch;
-          const [s, e, n, sub, third] = await Promise.all([
-            api("api/console"),
-            api("api/exits"),
-            api("api/nodes?all=1"),
-            api("api/sub"),
-            api("api/resources/third-party").catch(() => ({
-              proxies: thirdProxies,
-            })),
-          ]);
+          let data;
+          try {
+            data = await timedAPI("api/console/snapshot");
+          } catch (err) {
+            if (!connectionError(err)) throw err;
+            pollFailures++;
+            if (pollFailures >= 2 || !summary.version) {
+              notice.hidden = false;
+              notice.className = pollFailures >= 2 ? "notice error" : "notice";
+              notice.textContent = summary.version
+                ? "暂时无法刷新，当前显示上次数据。正在自动重试，请检查到管理地址的网络连接。"
+                : "暂时无法读取控制台，正在自动重试…";
+            }
+            return;
+          }
+          const {summary: s, view: e} = data;
           if (refreshPollEpoch !== poolRefreshEpoch || poolRefreshSubmitting) s.refresh = summary.refresh;
           if (summary.refresh?.cause === "pool_refresh_submit_failed" &&
               (s.refresh?.started_at || "") === summary.refresh.previous_started_at) s.refresh = summary.refresh;
           summary = s;
           summary.backend = e.backend;
-          hostDirect = e.host_direct || [];
+          if (directPollEpoch === directEpoch) hostDirect = e.host_direct || [];
           resourcePublicIP = e.public_ip || location.hostname;
           exits = (e.exits || []).sort((a, b) => a.slot - b.slot);
-          nodes = n.nodes || [];
-          subscription = sub;
-          if (thirdPollEpoch === thirdEpoch) {
-            thirdProxies = third.proxies || [];
-            thirdCountries = third.countries || thirdCountries;
-          }
+          nodes = data.nodes || [];
+          subscription = data.subscription;
+          if (thirdPollEpoch === thirdEpoch) thirdProxies = data.proxies || [];
           render();
+          pollFailures = 0;
+          notice.hidden = true;
         } catch (e) {
-          $("globalNotice").hidden = false;
-          $("globalNotice").className = "notice error";
-          $("globalNotice").textContent = "连接暂时中断：" + e.message;
+          notice.hidden = false;
+          notice.className = "notice error";
+          notice.textContent = "控制台刷新失败：" + e.message;
         } finally {
           polling = false;
         }
